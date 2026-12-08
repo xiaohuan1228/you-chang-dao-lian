@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>由场到链调度应用 — 海南毛豆批次演示</title>
+<title>由场到链调度应用 — 多品类调度演示</title>
 <style>
 :root{
   --blue:#1677ff; --blue-dark:#0b4fc2; --blue-light:#eaf2ff; --blue-mid:#d6e6ff;
@@ -213,22 +213,44 @@ input[type=range]{max-width:100%}
   .summary-cards{grid-template-columns:1fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* category switch */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cat-btn{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px;text-align:left;cursor:pointer;min-height:44px}
+.cat-btn:hover{border-color:var(--blue)}
+.cat-btn.active{border-color:var(--blue);background:var(--blue-light);box-shadow:0 0 0 3px rgba(22,119,255,.12)}
+.cat-btn .cn{font-weight:800;font-size:16px}
+.cat-btn .co{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.cat-btn .crow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.cat-win{background:var(--blue);color:#fff;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+.cat-trait{font-size:12px;color:var(--blue-dark);font-weight:600}
+.cat-summary{margin:12px 0 0;background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;color:#334155}
+@media(max-width:900px){.cat-grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <div class="topbar"><div class="topbar-in">
-  <div class="logo">链</div><b>由场到链 · 调度台</b><span>海南毛豆批次演示</span>
+  <div class="logo">链</div><b>由场到链 · 调度台</b><span id="topCatLabel">海南毛豆批次演示</span>
   <span class="demo-badge">⚠ 演示数据 · 非真实经营数据</span>
 </div></div>
 
 <div class="hero"><div class="hero-in">
   <h1>场不是终点，场的数据和客户决定链怎么组织</h1>
   <p>批发市场（场）沉淀了商户、交易、价格与流向。真正的“由场到链”，是先用场里的需求反向组织基地种植，再用多市场网络在发货前把货分到最合适的城市——而不是货到了某个市场再被动降价。</p>
-  <div class="hero-tags"><span>案例批次：海南毛豆 HN-MD-1208</span><span>1 个产地 · 3 个市场</span><span>全部计算在本地浏览器完成</span></div>
+  <div class="hero-tags"><span id="heroBatchTag">案例批次：海南毛豆 HN-MD-1208</span><span id="heroRouteTag">1 个产地 · 3 个市场</span><span>全部计算在本地浏览器完成</span></div>
   <div class="hero-note">本页所有数字均为演示数据，用于说明调度逻辑，不代表深农集团或任何企业的真实库存、价格与经营数据。调整下方参数，方案会实时重算。</div>
 </div></div>
 
 <div class="wrap">
+
+<!-- category switch -->
+<section id="cats" style="margin-top:18px">
+  <div class="card" style="padding:16px">
+    <div class="sec-head" style="margin-bottom:10px"><h2 style="font-size:17px">选择品类</h2><p>4 个品类各有独立产地、批次、保鲜窗口与调度参数 · 切换后链路、批次、市场、对比、地图与指标全页联动</p></div>
+    <div class="cat-grid" id="catGrid" role="group" aria-label="农产品品类切换"></div>
+    <p class="cat-summary" id="catSummary"></p>
+  </div>
+</section>
 
 <!-- 1 chain -->
 <section id="chain">
@@ -242,14 +264,14 @@ input[type=range]{max-width:100%}
   <div class="sec-head"><span class="sec-num">2</span><h2>多市场调度模拟</h2><p>发货前分流：在途改向成本最低，货进场后再转运通常已不划算</p></div>
   <div class="dispatch">
     <div class="card batch-card">
-      <h3>📦 待分配批次</h3>
-      <div class="batch-meta">海南儋州基地 · 批次 HN-MD-1208<br>采收时间：2026-12-08 06:00 · 保鲜窗口 72 小时<br>已完成预冷，待装车分流</div>
-      <div class="field"><label>一级品数量 <output id="g1Out">30 吨</output></label>
+      <h3 id="batchTitle">📦 待分配批次</h3>
+      <div class="batch-meta" id="batchMeta">海南儋州基地 · 批次 HN-MD-1208<br>采收时间：2026-12-08 06:00 · 保鲜窗口 72 小时<br>已完成预冷，待装车分流</div>
+      <div class="field"><label><span id="g1Label">一级品数量</span> <output id="g1Out">30 吨</output></label>
         <input type="range" id="g1Range" min="10" max="50" step="1" value="30">
-        <div class="inline-num"><input type="number" id="g1Num" value="30" min="0" max="80"><span>吨 · 荚长≥9cm、无虫眼</span></div></div>
-      <div class="field"><label>二级品数量 <output id="g2Out">18 吨</output></label>
+        <div class="inline-num"><input type="number" id="g1Num" value="30" min="0" max="80"><span id="g1Desc">吨 · 荚长≥9cm、无虫眼</span></div></div>
+      <div class="field"><label><span id="g2Label">二级品数量</span> <output id="g2Out">18 吨</output></label>
         <input type="range" id="g2Range" min="0" max="40" step="1" value="18">
-        <div class="inline-num"><input type="number" id="g2Num" value="18" min="0" max="80"><span>吨 · 走餐饮/加工渠道</span></div></div>
+        <div class="inline-num"><input type="number" id="g2Num" value="18" min="0" max="80"><span id="g2Desc">吨 · 走餐饮/加工渠道</span></div></div>
       <div class="batch-total"><b id="batchTotal">48 吨</b><div>批次总量（一级品 + 二级品）</div>
         <div class="progress"><i class="g1" id="barG1" style="width:62.5%"></i><i class="g2" id="barG2" style="width:37.5%"></i></div>
         <div style="margin-top:6px">一级品率 <b id="g1Rate" style="font-size:13px;color:var(--blue)">62.5%</b> · 目标 ≥60%</div></div>
@@ -270,7 +292,7 @@ input[type=range]{max-width:100%}
         <div class="alloc-bar" id="allocBar"></div>
         <div class="legend" id="allocLegend"></div>
         <div class="table-scroll"><table>
-          <thead><tr><th>市场</th><th>分配量</th><th>其中一级/二级</th><th>预计净收入</th><th>预计损耗</th><th>分配理由</th></tr></thead>
+          <thead><tr><th>市场</th><th>分配量</th><th id="allocGradeHead">其中一级/二级</th><th>预计净收入</th><th>预计损耗</th><th>分配理由</th></tr></thead>
           <tbody id="resultBody"></tbody>
           <tfoot id="resultFoot"></tfoot>
         </table></div>
@@ -282,7 +304,7 @@ input[type=range]{max-width:100%}
 
 <!-- 3 flow map -->
 <section id="flowmap">
-  <div class="sec-head"><span class="sec-num">图</span><h2>流通调度地图：货从儋州发往哪里</h2><p>标准中国地图 · 线宽与流动光点随分配吨数变化 · 与上方调度模拟联动</p></div>
+  <div class="sec-head"><span class="sec-num">图</span><h2 id="mapTitle">流通调度地图：货从儋州发往哪里</h2><p>标准中国地图 · 线宽与流动光点随分配吨数变化 · 与上方调度模拟联动</p></div>
   <div class="card" style="padding:16px">
     <div class="map-toolbar">
       <div class="seg" role="group" aria-label="地图显示方案切换">
@@ -309,7 +331,7 @@ input[type=range]{max-width:100%}
   <div class="sec-head"><span class="sec-num">3</span><h2>对比：只发一个市场 vs 多市场分配</h2><p>同一批次、同一组参数，两种打法的结果差异</p></div>
   <div class="compare">
     <div class="plan" id="planSingle">
-      <h3>方案 A · 只发深圳 <span class="tag tag-bad">单点压货</span></h3>
+      <h3><span id="planSingleTitle">方案 A · 只发深圳</span> <span class="tag tag-bad">单点压货</span></h3>
       <div class="big" id="singleRev">—</div>
       <ul id="singleList"></ul>
     </div>
@@ -320,32 +342,27 @@ input[type=range]{max-width:100%}
     </div>
   </div>
   <div class="vs" id="vsRow"></div>
-  <p class="hint">方案 A 模型：超出深圳缺口的货只能降价约 45% 清仓，损耗率升至 12%，未售出部分按报损处理。先点上方「生成调度方案」，对比会同步刷新。</p>
+  <p class="hint" id="compHint">方案 A 模型：超出深圳缺口的货只能降价约 45% 清仓，损耗率升至 12%，未售出部分按报损处理。先点上方「生成调度方案」，对比会同步刷新。</p>
 </section>
 
 <!-- 4 risk -->
 <section id="risk">
   <div class="sec-head"><span class="sec-num">4</span><h2>风险与规则：链能跑通靠约定，不靠默契</h2></div>
-  <div class="risk-grid">
-    <div class="risk"><div class="ic">📏</div><h3>标准分级</h3><p>发货前写死标准，避免到货后扯皮。</p><ul><li>一级：荚长≥9cm、无虫眼、饱满度≥85%</li><li>二级：规格略低，走餐饮与加工渠道</li><li>抽检比例 10%，争议以产地封样为准</li></ul></div>
-    <div class="risk"><div class="ic">⚖️</div><h3>风险承担</h3><p>价格、滞销、损耗必须有人认领。</p><ul><li>在途损耗 ≤ 约定损耗率由承运方承担，超出部分平台兜底 50%</li><li>改向产生的额外运费由发起调度方承担</li><li>滞销降价损失：基地与平台按 3:7 分担</li></ul></div>
-    <div class="risk"><div class="ic">💰</div><h3>结算回款</h3><p>账期不清，基地下一轮就不敢按单种植。</p><ul><li>售罄后 T+3 对账，T+18 回款（演示口径）</li><li>一级品与二级品分开结算、分开定价</li><li>每批次生成对账单：数量、损耗、售价可追溯</li></ul></div>
-    <div class="risk"><div class="ic">🔀</div><h3>异常改向</h3><p>调度主要发生在发货前和在途阶段。</p><ul><li>触发：目标市场到货量突增、价格跌幅 &gt;8%、车辆延误 &gt;6h</li><li>改向窗口：到货前 6 小时内可改，之后只能降价或转加工</li><li>改向需同时满足：新市场有缺口 + 剩余保鲜期足够</li></ul></div>
-  </div>
+  <div class="risk-grid" id="riskGrid"></div>
 </section>
 
 <!-- 5 metrics -->
 <section id="metrics">
   <div class="sec-head"><span class="sec-num">5</span><h2>指标与回流：没有反馈，只是做了一次贸易</h2><p>以下为本批次演示口径，损耗率与售罄率随调度方案联动</p></div>
   <div class="metric-grid">
-    <div class="metric"><b id="mGrade">62.5%</b><label>一级品率</label><p>一级品 ÷ 批次总量，反映基地品控与采收标准执行</p></div>
-    <div class="metric"><b>94%</b><label>准时交付率</label><p>按约定窗口到货的车次占比，反映冷链与改向执行</p></div>
+    <div class="metric"><b id="mGrade">62.5%</b><label id="mGradeLabel">一级品率</label><p id="mGradeNote">一级品 ÷ 批次总量，反映基地品控与采收标准执行</p></div>
+    <div class="metric"><b id="mOntime">94%</b><label>准时交付率</label><p>按约定窗口到货的车次占比，反映冷链与改向执行</p></div>
     <div class="metric"><b id="mLoss">—</b><label>综合损耗率</label><p>损耗吨数 ÷ 分配总量，生成方案后更新</p></div>
     <div class="metric"><b id="mSell">—</b><label>售罄率</label><p>48 小时内售出占比，生成方案后更新</p></div>
-    <div class="metric"><b>18 天</b><label>回款天数</label><p>售罄到基地收到货款，决定基地敢不敢扩种</p></div>
+    <div class="metric"><b id="mPayback">18 天</b><label>回款天数</label><p>售罄到基地收到货款，决定基地敢不敢扩种</p></div>
   </div>
-  <div class="feedback"><b>指标如何回流到下一轮种植计划：</b>每批货的一级品率、损耗、售价、售罄速度回流后，下一轮直接改三件事——① 某市场售罄快且净收益高，下一轮增加该市场的订单种植面积；② 一级品率低，倒查采收批次与分级执行，调整采收时间与培训；③ 某线路损耗持续偏高，缩短该线路分配量或更换承运与预冷方案。
-    <div class="flow-line"><span>本批销售数据</span><em>→</em><span>分市场净收益复盘</span><em>→</em><span>调整订单与面积</span><em>→</em><span>分批播种错峰采收</span><em>→</em><span>下一批调度参数更新</span></div>
+  <div class="feedback"><b>指标如何回流到下一轮计划：</b><span id="fbText"></span>
+    <div class="flow-line" id="fbFlow"></div>
   </div>
 </section>
 
@@ -353,39 +370,157 @@ input[type=range]{max-width:100%}
 </div>
 
 <script>
-var CHAIN=[
- {t:"需求锚定",d:"先锁定客户与规格，再谈种什么",desc:"从场里的商户订单、档口询价和历史交易里，把需求翻译成可执行的订单：品种、规格、周量、到货时间、价格区间。",inp:"商户订单、档口需求、历史成交价与销量",out:"分市场、分规格的需求清单（含价格区间）",own:"市场运营 / 平台运营",kpi:["需求准确率 ≥85%","订单锁定率","价格预测偏差"]},
- {t:"种植计划",d:"按需求倒推面积与播种批次",desc:"根据需求清单倒推种植面积和分批播种节奏，错峰采收，避免同一天集中上市把价格打崩。基地可自有或协议合作，关键是按计划交付。",inp:"需求清单、基地产能、农时与天气",out:"种植面积、播种批次、预计采收日历",own:"基地 / 合作社",kpi:["计划兑现率","采收集中度","亩产稳定性"]},
- {t:"采收分级",d:"按约定标准分级，封样留痕",desc:"采收后按事先写死的标准分级：一级品走批发主渠道，二级品提前安排餐饮/加工销路。标准不清，利润最后都会吵没。",inp:"采收批次、等级标准、抽检结果",out:"一级品/二级品数量、封样记录",own:"基地品控 / 平台驻点",kpi:["一级品率 ≥60%","分级争议率","抽检合格率"]},
- {t:"预冷包装",d:"采后 4 小时内预冷，锁住保鲜期",desc:"毛豆采后呼吸旺盛，必须快速预冷并按市场偏好分规格包装。这一步决定后面敢发多远的市场。",inp:"分级后的货品、包装规格要求",out:"预冷完成的标准化货品、批次标签",own:"产地仓 / 加工点",kpi:["预冷及时率","中心温度达标率","包装破损率"]},
- {t:"干线冷链",d:"按保鲜窗口排线，延误触发改向",desc:"按各市场运输时长与剩余保鲜期排车排线。全程温控记录，延误超过阈值自动触发异常改向评估。",inp:"分配方案、车辆与线路、温控要求",out:"发车计划、在途温控与位置数据",own:"承运商 / 平台调度",kpi:["准时交付率 ≥92%","在途损耗率","温控异常次数"]},
- {t:"多市场分配",d:"发货前按缺口与净收益分流",desc:"本页下方就是这一步的模拟：综合各市场库存、预计到货、价格、运距与损耗，在发货前把货分到最合适的城市，而不是到货后被动降价。",inp:"各市场库存/到货/价格/需求、批次数量",out:"分市场分配吨数与发车指令",own:"平台调度中心",kpi:["售罄率","单位净收益","改向成功率"]},
- {t:"销售结算",d:"分级定价、对账回款可追溯",desc:"到货后按实际售价分级结算，损耗按约定分担。每批次一张对账单：数量、损耗、售价、回款日期全部可查。",inp:"实际成交价、售出数量、损耗记录",out:"对账单、基地回款、商户结算",own:"平台财务 / 市场方",kpi:["回款天数 ≤18 天","对账差异率","滞销损失占比"]},
- {t:"数据回流",d:"本批结果决定下一轮怎么种",desc:"一级品率、损耗、售价、售罄速度回流到下一轮种植与调度参数。没有这一步，前面只是做了一次贸易；有反馈，才叫链。",inp:"全批次经营数据与异常记录",out:"下一轮面积、品种与调度参数调整",own:"平台运营 / 基地",kpi:["复盘完成率","参数更新及时率","下一轮收益改善"]}
-];
-var chainGrid=document.getElementById('chainGrid'),chainDetail=document.getElementById('chainDetail');
-CHAIN.forEach(function(s,i){
-  var b=document.createElement('button');b.className='chain-node'+(i===0?' active':'');b.setAttribute('role','tab');
-  b.innerHTML='<div class="n">环节 0'+(i+1)+'</div><div class="t">'+s.t+'</div><div class="d">'+s.d+'</div>';
-  b.addEventListener('click',function(){document.querySelectorAll('.chain-node').forEach(function(n){n.classList.remove('active')});b.classList.add('active');renderChain(i);});
-  chainGrid.appendChild(b);
-});
+/* ================= categories ================= */
+var CATS=[
+{ id:'maodou', name:'海南毛豆', originCity:'儋州', baseName:'海南儋州基地', originLabel:'儋州基地', lon:109.58, lat:19.52, originAx:'end', originDx:-13,
+  batchCode:'HN-MD-1208', harvestText:'采收时间：2026-12-08 06:00', windowText:'72 小时', windowShort:'窗口 72h',
+  statusText:'已完成预冷，待装车分流', statusShort:'已预冷待发',
+  trait:'订单种植 · 蔬菜代表品类', summary:'海南毛豆 · 儋州基地 → 深圳 / 长沙 / 惠州：保鲜窗口 72 小时，订单种植、错峰采收，调度重点是按缺口和净收益在发货前分流，避免单点压货。',
+  g1Name:'一级品', g2Name:'二级品', g1Short:'一级', g2Short:'二级', g1:30, g2:18, g1Min:10, g1Max:50, g2Min:0, g2Max:40,
+  g1Desc:'吨 · 荚长≥9cm、无虫眼', g2Desc:'吨 · 走餐饮/加工渠道',
+  priceMin:6000, priceMax:11000, priceStep:100, ratio:0.68, demMin:10, demMax:60, invMax:30,
+  excessDiscount:0.45, excessLoss:12, ontime:'94%', payback:'18 天', gradeLabel:'一级品率', gradeNote:'一级品 ÷ 批次总量，反映基地品控与采收标准执行',
+  unallocName:'暂存/加工', unallocNote:'留在儋州暂存并联系加工渠道，不画流向线', originNote:'未分配量不发往任何市场，因此地图上不画流向线；下一批应按回流数据下调采收量。',
+  unallocExplain:'三地缺口合计小于批次量，强行发出只会压价。演示口径下转产地暂存并联系加工渠道，下一批应下调采收量。',
+  flowSteps:['本批销售数据','分市场净收益复盘','调整订单与面积','分批播种错峰采收','下一批调度参数更新'],
+  feedback:'每批货的一级品率、损耗、售价、售罄速度回流后，下一轮直接改三件事——① 某市场售罄快且净收益高，下一轮增加该市场的订单种植面积；② 一级品率低，倒查采收批次与分级执行，调整采收时间与培训；③ 某线路损耗持续偏高，缩短该线路分配量或更换承运与预冷方案。',
+  markets:[
+   {id:'sz',city:'深圳',note:'主销市场 · 距产地最近的大市场',inv:14,arr:16,demand:45,price1:8200,price2:5600,hours:14,loss:3.5,freight:420,color:'#1677ff'},
+   {id:'cs',city:'长沙',note:'缺口大 · 价格高，值得多发',inv:6,arr:8,demand:32,price1:8800,price2:6000,hours:22,loss:5.0,freight:680,color:'#0e9f6e'},
+   {id:'hz',city:'惠州',note:'近距离补充市场 · 消化二级品',inv:5,arr:5,demand:22,price1:7900,price2:5300,hours:16,loss:4.0,freight:460,color:'#d97706'}],
+  risks:[
+   {ic:'📏',t:'标准分级',p:'发货前写死标准，避免到货后扯皮。',items:['一级：荚长≥9cm、无虫眼、饱满度≥85%','二级：规格略低，走餐饮与加工渠道','抽检比例 10%，争议以产地封样为准']},
+   {ic:'⚖️',t:'风险承担',p:'价格、滞销、损耗必须有人认领。',items:['在途损耗 ≤ 约定损耗率由承运方承担，超出部分平台兜底 50%','改向产生的额外运费由发起调度方承担','滞销降价损失：基地与平台按 3:7 分担']},
+   {ic:'💰',t:'结算回款',p:'账期不清，基地下一轮就不敢按单种植。',items:['售罄后 T+3 对账，T+18 回款（演示口径）','一级品与二级品分开结算、分开定价','每批次生成对账单：数量、损耗、售价可追溯']},
+   {ic:'🔀',t:'异常改向',p:'调度主要发生在发货前和在途阶段。',items:['触发：目标市场到货量突增、价格跌幅 >8%、车辆延误 >6h','改向窗口：到货前 6 小时内可改，之后只能降价或转加工','改向需同时满足：新市场有缺口 + 剩余保鲜期足够']}],
+  chain:[
+   {t:"需求锚定",d:"先锁定客户与规格，再谈种什么",desc:"从场里的商户订单、档口询价和历史交易里，把需求翻译成可执行的订单：品种、规格、周量、到货时间、价格区间。",inp:"商户订单、档口需求、历史成交价与销量",out:"分市场、分规格的需求清单（含价格区间）",own:"市场运营 / 平台运营",kpi:["需求准确率 ≥85%","订单锁定率","价格预测偏差"]},
+   {t:"种植计划",d:"按需求倒推面积与播种批次",desc:"根据需求清单倒推种植面积和分批播种节奏，错峰采收，避免同一天集中上市把价格打崩。基地可自有或协议合作，关键是按计划交付。",inp:"需求清单、基地产能、农时与天气",out:"种植面积、播种批次、预计采收日历",own:"基地 / 合作社",kpi:["计划兑现率","采收集中度","亩产稳定性"]},
+   {t:"采收分级",d:"按约定标准分级，封样留痕",desc:"采收后按事先写死的标准分级：一级品走批发主渠道，二级品提前安排餐饮/加工销路。标准不清，利润最后都会吵没。",inp:"采收批次、等级标准、抽检结果",out:"一级品/二级品数量、封样记录",own:"基地品控 / 平台驻点",kpi:["一级品率 ≥60%","分级争议率","抽检合格率"]},
+   {t:"预冷包装",d:"采后 4 小时内预冷，锁住保鲜期",desc:"毛豆采后呼吸旺盛，必须快速预冷并按市场偏好分规格包装。这一步决定后面敢发多远的市场。",inp:"分级后的货品、包装规格要求",out:"预冷完成的标准化货品、批次标签",own:"产地仓 / 加工点",kpi:["预冷及时率","中心温度达标率","包装破损率"]},
+   {t:"干线冷链",d:"按保鲜窗口排线，延误触发改向",desc:"按各市场运输时长与剩余保鲜期排车排线。全程温控记录，延误超过阈值自动触发异常改向评估。",inp:"分配方案、车辆与线路、温控要求",out:"发车计划、在途温控与位置数据",own:"承运商 / 平台调度",kpi:["准时交付率 ≥92%","在途损耗率","温控异常次数"]},
+   {t:"多市场分配",d:"发货前按缺口与净收益分流",desc:"本页下方就是这一步的模拟：综合各市场库存、预计到货、价格、运距与损耗，在发货前把货分到最合适的城市，而不是到货后被动降价。",inp:"各市场库存/到货/价格/需求、批次数量",out:"分市场分配吨数与发车指令",own:"平台调度中心",kpi:["售罄率","单位净收益","改向成功率"]},
+   {t:"销售结算",d:"分级定价、对账回款可追溯",desc:"到货后按实际售价分级结算，损耗按约定分担。每批次一张对账单：数量、损耗、售价、回款日期全部可查。",inp:"实际成交价、售出数量、损耗记录",out:"对账单、基地回款、商户结算",own:"平台财务 / 市场方",kpi:["回款天数 ≤18 天","对账差异率","滞销损失占比"]},
+   {t:"数据回流",d:"本批结果决定下一轮怎么种",desc:"一级品率、损耗、售价、售罄速度回流到下一轮种植与调度参数。没有这一步，前面只是做了一次贸易；有反馈，才叫链。",inp:"全批次经营数据与异常记录",out:"下一轮面积、品种与调度参数调整",own:"平台运营 / 基地",kpi:["复盘完成率","参数更新及时率","下一轮收益改善"]}]
+},
+{ id:'lizhi', name:'广东荔枝', originCity:'茂名', baseName:'广东茂名基地（高州根子镇）', originLabel:'茂名基地', lon:110.92, lat:21.66, originAx:'end', originDx:-13,
+  batchCode:'GD-LZ-0608', harvestText:'采收时间：06-08 05:30（荔枝季批次）', windowText:'36 小时', windowShort:'窗口 36h',
+  statusText:'已预冷并加冰袋包装，须当日发车', statusShort:'已预冷待发 · 当日必发',
+  trait:'高损耗 · 一级果溢价明显', summary:'广东荔枝 · 茂名基地 → 广州 / 深圳 / 上海：保鲜窗口仅 36 小时，采后褐变快、损耗高，一级果溢价可达一倍；远途市场必须先扣损耗再比净收益，窗口内改向必须果断。',
+  g1Name:'一级果', g2Name:'二级果', g1Short:'一级果', g2Short:'二级果', g1:22, g2:14, g1Min:8, g1Max:36, g2Min:0, g2Max:26,
+  g1Desc:'吨 · 果径≥32mm、糖度≥18°Bx', g2Desc:'吨 · 走团购/加工渠道',
+  priceMin:12000, priceMax:26000, priceStep:200, ratio:0.53, demMin:10, demMax:50, invMax:20,
+  excessDiscount:0.5, excessLoss:18, ontime:'91%', payback:'7 天', gradeLabel:'一级果率', gradeNote:'一级果 ÷ 批次总量，反映采收成熟度与分级执行',
+  unallocName:'暂存急售/加工', unallocNote:'留在茂名暂存急售，窗口极短，不画流向线', originNote:'未分配量不发往任何市场，地图上不画流向线；荔枝窗口只有 36 小时，未分配部分只能当日急售或转加工。',
+  unallocExplain:'三地缺口合计小于批次量，强行发出只会压价。荔枝窗口只有 36 小时，未分配部分须当日急售或转加工，下一季应下调采收量。',
+  flowSteps:['本批销售数据','分市场净收益复盘','调整订单与合作果园','错峰采收计划','下一批调度参数更新'],
+  feedback:'每批的一级果率、褐变损耗、各市场售罄速度回流后，下一轮改三件事——① 售罄快且净收益高的市场，下一季增加订单量与合作果园面积；② 一级果率低，倒查采收成熟度与分级执行；③ 某线路损耗持续偏高，缩短该线路分配、改空运或改包装方案。荔枝一年一季，回流错了要等一年。',
+  markets:[
+   {id:'gz',city:'广州',note:'省内主销市场 · 距产地最近',inv:8,arr:10,demand:30,price1:18200,price2:9600,hours:7,loss:6.0,freight:380,color:'#9333ea'},
+   {id:'sz',city:'深圳',note:'消费力强 · 一级果溢价高',inv:6,arr:8,demand:34,price1:19800,price2:10500,hours:9,loss:7.0,freight:460,color:'#1677ff'},
+   {id:'sh',city:'上海',note:'远途高价市场 · 损耗与时效压力大',inv:4,arr:6,demand:26,price1:22800,price2:12100,hours:26,loss:12.0,freight:1150,color:'#0e7490'}],
+  risks:[
+   {ic:'📏',t:'标准分级',p:'发货前写死标准，避免到货后扯皮。',items:['一级果：果径≥32mm、着色均匀、糖度≥18°Bx','二级果：规格略低，走团购与加工渠道','抽检比例 10%，争议以产地封样为准']},
+   {ic:'⚖️',t:'风险承担',p:'褐变、超窗、滞销必须有人认领。',items:['在途损耗 ≤ 约定损耗率由承运方承担，超出部分平台兜底 50%','超窗急售的降价损失：基地与平台按 3:7 分担','改向产生的额外运费由发起调度方承担']},
+   {ic:'💰',t:'结算回款',p:'窗口短，回款必须快，果园下一季才敢扩合作。',items:['当日对账，T+7 回款（演示口径）','一级果与二级果分开结算、分开定价','每批次生成对账单：数量、损耗、售价可追溯']},
+   {ic:'🔀',t:'异常改向',p:'36 小时窗口内，改向必须果断。',items:['触发：目标市场到货量突增、价格跌幅 >8%、车辆延误 >3h','改向窗口：到货前 3 小时内可改，之后只能急售或转加工','改向需同时满足：新市场有缺口 + 剩余保鲜期足够']}],
+  chain:[
+   {t:"需求锚定",d:"先锁商超与批发订单，再定采多少",desc:"荔枝窗口只有 36 小时，需求必须精确到天：哪些城市、什么品种（妃子笑/桂味）、果径与糖度、每日到货量。宁可少采，不能采下来再找买家。",inp:"商超订单、档口需求、历史成交价与销量",out:"分城市、分品种的日需求清单",own:"市场运营 / 平台运营",kpi:["需求准确率 ≥85%","订单锁定率","日售罄率"]},
+   {t:"挂果管理",d:"按订单倒推采收量与采收日",desc:"荔枝不经放，采收计划按订单日倒推：哪片果园哪天采、采多少，错峰上市避免集中到货压价。产量预估靠挂果量巡查与往年单产。",inp:"需求清单、果园挂果量、成熟度巡查",out:"分果园采收日历与预计产量",own:"基地 / 合作果园",kpi:["产量预估偏差 ≤10%","采收计划兑现率","成熟度达标率"]},
+   {t:"采收分级",d:"按果径、色泽、糖度分级",desc:"清晨带露采收，按果径、着色与糖度分级：一级果走商超与高价批发，二级果走社区团购与加工。荔枝一级果溢价可达一倍，分级就是利润。",inp:"采收批次、等级标准、糖度抽检",out:"一级果/二级果数量、封样记录",own:"基地品控 / 平台驻点",kpi:["一级果率 ≥58%","分级争议率","糖度达标率"]},
+   {t:"预冷包装",d:"采后 2 小时内预冷，冰袋+保温箱",desc:"荔枝采后褐变极快，必须 2 小时内进预冷库降温，再用冰袋加保温箱包装。这一步直接决定能不能发上海这样的远途市场。",inp:"分级果品、包装规格要求",out:"预冷完成的标准化货品、批次标签",own:"产地仓 / 加工点",kpi:["预冷及时率","出库中心温度","褐变率"]},
+   {t:"干线冷链",d:"36 小时窗口内必须到货",desc:"按剩余窗口排线：省内汽运当日达，上海走高速冷链或空运衔接。延误几乎没有缓冲，超窗只能降价急售。",inp:"分配方案、车辆/航班、温控要求",out:"发车计划、在途温控与位置数据",own:"承运商 / 平台调度",kpi:["准时交付率 ≥90%","在途损耗率","超窗次数"]},
+   {t:"多市场分配",d:"发货前按缺口与净收益分流",desc:"本页下方就是这一步的模拟：荔枝各市场损耗差异极大，远途高价必须先扣损耗和运费再比较净收益，在发货前把货分到最合适的城市。",inp:"各市场库存/到货/价格/需求、批次数量",out:"分市场分配吨数与发车指令",own:"平台调度中心",kpi:["售罄率","单位净收益","改向成功率"]},
+   {t:"销售结算",d:"日清日结，坏果按约分担",desc:"荔枝按日对账：实际售价、褐变损耗、售罄速度当天回传。一级果、二级果分开定价结算，回款快，果园下一季才敢扩大合作面积。",inp:"实际成交价、售出数量、损耗记录",out:"对账单、果园回款、商户结算",own:"平台财务 / 市场方",kpi:["回款天数 ≤7 天","对账差异率","滞销损失占比"]},
+   {t:"数据回流",d:"本季结果决定明年挂果策略",desc:"一级果率、各市场售罄与净收益回流，决定明年哪个品种扩种、哪个市场增量。没有回流，只是一次季节性贸易；有反馈，才叫链。",inp:"全季经营数据与异常记录",out:"下一季品种、面积与调度参数调整",own:"平台运营 / 基地",kpi:["复盘完成率","参数更新及时率","下一季收益改善"]}]
+},
+{ id:'xiaolongxia', name:'湖北小龙虾', originCity:'潜江', baseName:'湖北潜江基地（虾稻共作塘口）', originLabel:'潜江基地', lon:112.90, lat:30.41, originAx:'end', originDx:-13,
+  batchCode:'HB-QX-0518', harvestText:'起捕时间：05-18 04:00（夜宵季批次）', windowText:'48 小时', windowShort:'窗口 48h',
+  statusText:'已分拣装箱（冰鲜/充氧），待发车', statusShort:'已分拣装箱待发',
+  trait:'水产冷链 · 规格价差大', summary:'湖北小龙虾 · 潜江基地 → 武汉 / 长沙 / 上海：保鲜窗口 48 小时，大虾与中虾价差近一倍，调度先按规格算净收益；在途死亡率随时间上升，运输时长就是损耗。',
+  g1Name:'大虾', g2Name:'中虾', g1Short:'大虾', g2Short:'中虾', g1:18, g2:22, g1Min:6, g1Max:30, g2Min:0, g2Max:34,
+  g1Desc:'吨 · 单只≥35g，走高价渠道', g2Desc:'吨 · 单只 20–35g，走餐饮渠道',
+  priceMin:24000, priceMax:42000, priceStep:200, ratio:0.575, demMin:8, demMax:45, invMax:20,
+  excessDiscount:0.45, excessLoss:15, ontime:'93%', payback:'10 天', gradeLabel:'大虾占比', gradeNote:'大虾 ÷ 批次总量，反映投苗密度与起捕周期管理',
+  unallocName:'暂养/加工', unallocNote:'留在潜江暂养池暂养或转加工，不画流向线', originNote:'未分配量留在暂养池暂养，不发往任何市场，地图上不画流向线；下一轮应按回流数据调整投苗密度与起捕量。',
+  unallocExplain:'三地缺口合计小于批次量，强行发出只会压价。未分配部分回暂养池暂养或转加工渠道，下一轮应下调起捕量。',
+  flowSteps:['本批销售数据','分规格净收益复盘','调整投苗密度','起捕计划更新','下一批调度参数更新'],
+  feedback:'每批的大虾占比、死亡率、售价、售罄速度回流后，下一轮改三件事——① 大虾净收益高的市场，下一轮提高大虾分配优先级；② 大虾占比低，调整投苗密度与起捕周期；③ 某线路死亡率持续偏高，降低该线路装箱密度或更换承运与包装方式。',
+  markets:[
+   {id:'wh',city:'武汉',note:'省内核心市场 · 距潜江最近',inv:9,arr:7,demand:28,price1:31800,price2:18200,hours:4,loss:4.0,freight:320,color:'#be185d'},
+   {id:'cs',city:'长沙',note:'夜宵消费旺 · 大虾需求强',inv:5,arr:6,demand:24,price1:33600,price2:19400,hours:7,loss:5.5,freight:540,color:'#0e9f6e'},
+   {id:'sh',city:'上海',note:'高价远途市场 · 死亡率随时间上升',inv:6,arr:8,demand:30,price1:36500,price2:21200,hours:13,loss:8.0,freight:980,color:'#0e7490'}],
+  risks:[
+   {ic:'📏',t:'标准分级',p:'按单只重量分级，现场过秤。',items:['大虾：单只≥35g；中虾：单只 20–35g','死虾、软壳虾挑出，不计入等级量','抽检比例 10%，争议以塘口封样与过秤记录为准']},
+   {ic:'⚖️',t:'风险承担',p:'死亡率与规格不符必须有人认领。',items:['在途死亡率 ≤ 约定值由承运方承担，超出部分平台兜底 50%','到货规格不符按降级价结算','滞销降价损失：基地与平台按 3:7 分担']},
+   {ic:'💰',t:'结算回款',p:'餐饮客户账期短，回款节奏要跟上起捕节奏。',items:['到货验活后 T+2 对账，T+10 回款（演示口径）','大虾与中虾分开结算、分开定价','每批次生成对账单：数量、死亡、售价可追溯']},
+   {ic:'🔀',t:'异常改向',p:'调度主要发生在发货前和在途阶段。',items:['触发：目标市场到货量突增、价格跌幅 >8%、车辆延误 >4h','改向窗口：到货前 4 小时内可改，之后只能降价或转加工','改向需同时满足：新市场有缺口 + 剩余保活时间足够']}],
+  chain:[
+   {t:"需求锚定",d:"先锁餐饮与档口订单，再定捕多少",desc:"小龙虾是夜宵季生意，需求按城市、分规格锁定：大虾走高端餐饮与批发高价档口，中虾走大排档基本盘。先有订单，再排塘口起捕。",inp:"餐饮/档口订单、历史成交价与销量",out:"分城市、分规格的需求清单（含价格区间）",own:"市场运营 / 平台运营",kpi:["需求准确率 ≥85%","订单锁定率","价格预测偏差"]},
+   {t:"养殖计划",d:"按需求倒推塘口与起捕节奏",desc:"虾稻共作塘口按订单排起捕计划：哪个塘先捕、捕多少。大虾占比靠投苗密度、投喂与养殖周期管理，不是捕上来才知道。",inp:"需求清单、塘口存塘量估算、规格抽样",out:"起捕日历、塘口排期、规格预估",own:"基地 / 合作养殖户",kpi:["存塘估算偏差 ≤12%","计划兑现率","大虾占比预估"]},
+   {t:"起捕分级",d:"按单只重量分大虾/中虾",desc:"凌晨起捕，按单只重量分级：≥35g 为大虾，20–35g 为中虾，死虾挑出另行处理。大虾与中虾价差近一倍，分级必须现场过秤、留痕。",inp:"起捕批次、规格标准、过秤记录",out:"大虾/中虾数量、活力抽检记录",own:"基地品控 / 平台驻点",kpi:["大虾占比 ≥45%","分级争议率","活力合格率"]},
+   {t:"充氧包装",d:"冰鲜/充氧装箱，控温保活",desc:"分级后冰鲜或充氧打包，装箱密度和水温决定在途死亡率。这一步决定这批虾敢发 4 小时的武汉，还是 13 小时的上海。",inp:"分级后的虾品、包装规格要求",out:"装箱完成的标准化货品、批次标签",own:"产地仓 / 加工点",kpi:["装箱及时率","到货活力率","温控达标率"]},
+   {t:"水产冷链",d:"按死亡率曲线排线",desc:"运输越久死亡率越高：武汉 4 小时当日达，长沙 7 小时，上海必须控制在 13 小时内。全程温控，延误超阈值触发改向评估。",inp:"分配方案、车辆与线路、温控要求",out:"发车计划、在途温控与位置数据",own:"承运商 / 平台调度",kpi:["准时交付率 ≥92%","在途死亡率","温控异常次数"]},
+   {t:"多市场分配",d:"发货前按缺口与规格净收益分流",desc:"本页下方就是这一步的模拟：大虾优先给规格价差大的市场，中虾保本地基本盘；每个市场先扣死亡率和运费，再比单位净收益。",inp:"各市场库存/到货/价格/需求、批次数量",out:"分市场分配吨数与发车指令",own:"平台调度中心",kpi:["售罄率","单位净收益","改向成功率"]},
+   {t:"销售结算",d:"按到货活力与实际规格结算",desc:"到货先验活、过秤复核规格，再按实际售价分规格结算，死亡按约定分担。每批次一张对账单：数量、死亡、售价、回款日期全部可查。",inp:"实际成交价、售出数量、死亡记录",out:"对账单、基地回款、商户结算",own:"平台财务 / 市场方",kpi:["回款天数 ≤10 天","对账差异率","滞销损失占比"]},
+   {t:"数据回流",d:"本批结果决定下一轮投苗",desc:"大虾占比、死亡率、售价、售罄速度回流到下一轮投苗密度与起捕计划。没有这一步，前面只是做了一次水产贸易；有反馈，才叫链。",inp:"全批次经营数据与异常记录",out:"下一轮投苗密度、起捕与调度参数调整",own:"平台运营 / 基地",kpi:["复盘完成率","参数更新及时率","下一轮收益改善"]}]
+},
+{ id:'pingguo', name:'山东苹果', originCity:'烟台', baseName:'山东烟台基地（栖霞果园）', originLabel:'烟台基地', lon:121.45, lat:37.46, originAx:'start', originDx:13,
+  batchCode:'SD-PG-1020', harvestText:'采收时间：10-20（红富士批次）', windowText:'30 天（冷库）', windowShort:'窗口 30天',
+  statusText:'已分选入库，可分批发运', statusShort:'已分选入库',
+  trait:'耐储运 · 可跨区域长距离调度', summary:'山东苹果 · 烟台基地 → 北京 / 上海 / 深圳：冷库把保鲜窗口拉长到 30 天，损耗仅 1%–2%，约束主要是运费而不是时间——可以等价格、等订单，做跨区域长距离调度。',
+  g1Name:'一级果', g2Name:'二级果', g1Short:'一级果', g2Short:'二级果', g1:45, g2:30, g1Min:20, g1Max:70, g2Min:0, g2Max:50,
+  g1Desc:'吨 · 果径≥85mm、着色≥80%', g2Desc:'吨 · 果径 75–85mm，走批发渠道',
+  priceMin:7000, priceMax:13000, priceStep:100, ratio:0.635, demMin:10, demMax:60, invMax:30,
+  excessDiscount:0.2, excessLoss:5, ontime:'97%', payback:'25 天', gradeLabel:'一级果率', gradeNote:'一级果 ÷ 批次总量，反映疏果标准与分选线执行',
+  unallocName:'冷库暂存', unallocNote:'留在烟台冷库暂存，可等下一轮订单分批释放，不画流向线', originNote:'未分配量入冷库暂存，不发往任何市场，地图上不画流向线；苹果耐储，可等下一轮价格与订单再分批发运。',
+  unallocExplain:'三地缺口合计小于批次量。苹果耐储运，未分配部分入冷库暂存，等下一轮订单分批释放，不必急售压价。',
+  flowSteps:['本批销售数据','分市场净收益复盘','调整分选标准与配额','分批释放计划','下一批调度参数更新'],
+  feedback:'每批的一级果率、各市场售价与售罄速度回流后，下一轮改三件事——① 规格溢价高的市场，下一季提高一级果分选标准与配额；② 某市场售罄慢，降低首批发运量、改分批释放；③ 长途线路运费占比高，改整车拼载或调整发运节奏。',
+  markets:[
+   {id:'bj',city:'北京',note:'北方核心市场 · 整车直发',inv:18,arr:14,demand:42,price1:9600,price2:6100,hours:20,loss:1.2,freight:620,color:'#64748b'},
+   {id:'sh',city:'上海',note:'华东主销市场 · 规格要求高',inv:12,arr:12,demand:40,price1:10100,price2:6400,hours:24,loss:1.5,freight:860,color:'#0e7490'},
+   {id:'sz',city:'深圳',note:'华南远途市场 · 长距离损耗仍低',inv:10,arr:10,demand:36,price1:10600,price2:6700,hours:32,loss:2.0,freight:1380,color:'#1677ff'}],
+  risks:[
+   {ic:'📏',t:'标准分级',p:'机械分选加人工复检，标准稳定。',items:['一级果：果径≥85mm、着色≥80%、糖度≥14°Bx','二级果：果径 75–85mm，走批发渠道','抽检比例 10%，争议以分选线记录为准']},
+   {ic:'⚖️',t:'风险承担',p:'窗口长，风险主要在价格波动与仓储。',items:['冷库暂存费用按暂存天数由货主承担','长途损耗 ≤2% 由承运方承担，超出部分平台兜底 50%','价格波动不约定保底价，靠分批释放对冲']},
+   {ic:'💰',t:'结算回款',p:'渠道账期较长，但价格稳定、损耗低。',items:['售罄后 T+3 对账，T+25 回款（演示口径）','一级果与二级果分开结算、分开定价','库存批次先进先出，出库记录可追溯']},
+   {ic:'🔀',t:'异常改向',p:'30 天窗口，改向从容，以整车为单位。',items:['触发：目标市场价格跌幅 >8%、渠道取消订单','可改向、可延期、可转礼盒/加工渠道','改向以整车为单位，避免拆零增加成本']}],
+  chain:[
+   {t:"需求锚定",d:"按渠道锁定规格与量",desc:"苹果耐储，需求按月锁定：商超要 85mm 以上一级果，批发走二级果，礼盒渠道另算。先有渠道清单，再定分选线排班和入库节奏。",inp:"渠道订单、档口需求、历史成交价与销量",out:"分市场、分规格的需求清单（含价格区间）",own:"市场运营 / 平台运营",kpi:["需求准确率 ≥85%","订单锁定率","价格预测偏差"]},
+   {t:"果园管理",d:"按订单倒推采收与入库计划",desc:"栖霞果园按成熟度分批采收，入库节奏服从冷库库位与分选产能，不追求一次采完。疏果标准在挂果期就决定了明年的一级果率。",inp:"需求清单、果园产量预估、冷库库位",out:"采收批次、入库计划、预计产量",own:"基地 / 合作果园",kpi:["计划兑现率","产量预估偏差","入库及时率"]},
+   {t:"采收分级",d:"按果径、着色、糖度分选",desc:"采收后机械分选加人工复检：果径≥85mm 为一级果，75–85mm 为二级果。苹果标准稳定、争议少，分选记录就是结算依据。",inp:"采收批次、等级标准、分选线记录",out:"一级果/二级果数量、批次入库记录",own:"基地品控 / 分选厂",kpi:["一级果率 ≥60%","分级争议率","抽检合格率"]},
+   {t:"入库预冷",d:"分批入库，冷库锁住 30 天窗口",desc:"苹果靠冷库把保鲜窗口拉长到 30 天以上：可以等价格、等车、等订单，不必像鲜活品那样被时间追着贱卖。",inp:"分级果品、冷库库位与温区",out:"入库完成的标准化货品、库存批次",own:"产地冷库 / 加工点",kpi:["入库及时率","库温达标率","库存周转天数"]},
+   {t:"干线冷链",d:"长距离整车直发，损耗可控",desc:"烟台到深圳 32 小时，损耗仍只有约 2%。长距离调度的约束主要是运费而不是损耗，排线以整车满载、拼载降本为主。",inp:"分配方案、车辆与线路、温控要求",out:"发车计划、在途温控与位置数据",own:"承运商 / 平台调度",kpi:["准时交付率 ≥95%","在途损耗率","整车满载率"]},
+   {t:"多市场分配",d:"按净收益与库存节奏分批发运",desc:"本页下方就是这一步的模拟：苹果可以分批释放库存——先发缺口大、净收益高的市场，其余入冷库等下一轮价格，而不是一次全压出去。",inp:"各市场库存/到货/价格/需求、库存批次",out:"分市场分配吨数与发车指令",own:"平台调度中心",kpi:["售罄率","单位净收益","库存周转率"]},
+   {t:"销售结算",d:"分级定价，账期相对长",desc:"渠道账期约 25 天（演示口径），但价格稳定、损耗低。对账以分选记录与到货抽检为准，一级果、二级果分开结算。",inp:"实际成交价、售出数量、损耗记录",out:"对账单、基地回款、商户结算",own:"平台财务 / 市场方",kpi:["回款天数 ≤25 天","对账差异率","滞销损失占比"]},
+   {t:"数据回流",d:"本季结果决定明年疏果标准",desc:"各市场规格溢价、售罄速度回流，指导明年疏果标准与品种结构调整。苹果一年一季，回流决定的是明年的果园管理动作。",inp:"全季经营数据与异常记录",out:"下一季疏果、分选与调度参数调整",own:"平台运营 / 基地",kpi:["复盘完成率","参数更新及时率","下一季收益改善"]}]
+}];
+var curCat=0, CHAIN=CATS[0].chain;
+function cat(){return CATS[curCat]}
+
+/* ---- chain ---- */
+var chainGrid=document.getElementById('chainGrid'),chainDetail=document.getElementById('chainDetail'),chainIdx=0;
+function buildChain(){
+  chainGrid.innerHTML='';
+  CHAIN.forEach(function(s,i){
+    var b=document.createElement('button');b.className='chain-node'+(i===chainIdx?' active':'');b.setAttribute('role','tab');
+    b.innerHTML='<div class="n">环节 0'+(i+1)+'</div><div class="t">'+s.t+'</div><div class="d">'+s.d+'</div>';
+    b.addEventListener('click',function(){chainIdx=i;document.querySelectorAll('.chain-node').forEach(function(n){n.classList.remove('active')});b.classList.add('active');renderChain(i);});
+    chainGrid.appendChild(b);
+  });
+}
 function renderChain(i){var s=CHAIN[i];
   chainDetail.innerHTML='<h3>0'+(i+1)+' · '+s.t+'</h3><p class="sub">'+s.desc+'</p><div class="detail-grid"><div><label>输入</label><p>'+s.inp+'</p></div><div><label>输出</label><p>'+s.out+'</p></div><div><label>责任方</label><p>'+s.own+'</p></div><div><label>判断标准</label><p>'+s.kpi[0]+'</p></div></div><div class="kpi-row">'+s.kpi.map(function(k){return '<span>'+k+'</span>'}).join('')+'</div>';
 }
-renderChain(0);
 
 /* ---- dispatch state ---- */
-var DEFAULTS=[
- {id:'sz',city:'深圳',note:'主销市场 · 距产地最近的大市场',inv:14,arr:16,demand:45,price1:8200,price2:5600,hours:14,loss:3.5,freight:420,color:'#1677ff'},
- {id:'cs',city:'长沙',note:'缺口大 · 价格高，值得多发',inv:6,arr:8,demand:32,price1:8800,price2:6000,hours:22,loss:5.0,freight:680,color:'#0e9f6e'},
- {id:'hz',city:'惠州',note:'近距离补充市场 · 消化二级品',inv:5,arr:5,demand:22,price1:7900,price2:5300,hours:16,loss:4.0,freight:460,color:'#d97706'}
-];
-var markets=JSON.parse(JSON.stringify(DEFAULTS));
+var markets=JSON.parse(JSON.stringify(CATS[0].markets));
 var marketsEl=document.getElementById('markets');
 function gapOf(m){return Math.max(0,m.demand-m.inv-m.arr)}
 function netOf(m,g){var p=g===1?m.price1:m.price2;return Math.round(p*(1-m.loss/100)-m.freight)}
 function renderMarkets(){
+  var c=cat();
   marketsEl.innerHTML='';
   markets.forEach(function(m,idx){
     var gap=gapOf(m);
@@ -394,18 +529,18 @@ function renderMarkets(){
       +'<div style="font-size:12px;color:var(--muted)">'+m.note+'</div>'
       +'<div class="stat-grid"><div><label>现有库存</label><b>'+m.inv+' 吨</b></div><div><label>预计到货</label><b>'+m.arr+' 吨</b></div>'
       +'<div><label>运输时长</label><b>'+m.hours+' 小时</b></div><div><label>损耗率 / 运费</label><b>'+m.loss+'% · ¥'+m.freight+'/吨</b></div>'
-      +'<div><label>一级品价</label><b>¥'+m.price1+'/吨</b></div><div><label>二级品价</label><b>¥'+m.price2+'/吨</b></div></div>'
-      +'<div style="font-size:12.5px;background:#f7f9fc;border-radius:8px;padding:7px 9px">单位净收益：一级 <b style="color:var(--blue)">¥'+netOf(m,1)+'</b> · 二级 <b style="color:var(--blue)">¥'+netOf(m,2)+'</b><span style="color:var(--faint)"> /吨</span></div>'
-      + sliderField(idx,'price1','一级品价格',m.price1,6000,11000,100,'元/吨')
-      + sliderField(idx,'demand','需求量',m.demand,10,60,1,'吨')
-      + sliderField(idx,'inv','现有库存',m.inv,0,30,1,'吨');
+      +'<div><label>'+c.g1Name+'价</label><b>¥'+m.price1+'/吨</b></div><div><label>'+c.g2Name+'价</label><b>¥'+m.price2+'/吨</b></div></div>'
+      +'<div style="font-size:12.5px;background:#f7f9fc;border-radius:8px;padding:7px 9px">单位净收益：'+c.g1Short+' <b style="color:var(--blue)">¥'+netOf(m,1)+'</b> · '+c.g2Short+' <b style="color:var(--blue)">¥'+netOf(m,2)+'</b><span style="color:var(--faint)"> /吨</span></div>'
+      + sliderField(idx,'price1',c.g1Name+'价格',m.price1,c.priceMin,c.priceMax,c.priceStep,'元/吨')
+      + sliderField(idx,'demand','需求量',m.demand,c.demMin,c.demMax,1,'吨')
+      + sliderField(idx,'inv','现有库存',m.inv,0,c.invMax,1,'吨');
     marketsEl.appendChild(div);
   });
   marketsEl.querySelectorAll('input[data-m]').forEach(function(inp){
     inp.addEventListener('input',function(){
       var i=+inp.getAttribute('data-m'),f=inp.getAttribute('data-f'),v=+inp.value;
       markets[i][f]=v;
-      if(f==='price1'){markets[i].price2=Math.round(v*0.68/50)*50;}
+      if(f==='price1'){markets[i].price2=Math.round(v*cat().ratio/50)*50;}
       renderMarkets(); markDirty();
     });
   });
@@ -443,7 +578,6 @@ function allocate(){
   var order2=rows.slice().sort(function(a,b){return netOf(b.m,2)-netOf(a.m,2)});
   var rem1=g1,rem2=g2;
   order1.forEach(function(r){r.a1=Math.min(r.gap1,rem1);rem1-=r.a1;});
-  /* leftover grade1 can fill remaining total gap of markets (they can absorb more grade1) */
   if(rem1>0){order1.forEach(function(r){var room=r.gap-r.a1-r.a2;var add=Math.min(room,rem1);r.a1+=add;rem1-=add;});}
   order2.forEach(function(r){var room=r.gap-r.a1;var cap=Math.max(room,r.gap2-r.a1>0?r.gap2:room);r.a2=Math.min(Math.max(r.gap2,0),rem2,Math.max(r.gap-r.a1,0));rem2-=r.a2;});
   if(rem2>0){order2.forEach(function(r){var room=r.gap-r.a1-r.a2;var add=Math.min(room,rem2);r.a2+=add;rem2-=add;});}
@@ -456,7 +590,7 @@ function allocate(){
     if(r.gap>=15)reasons.push('缺口大（'+r.gap+' 吨）');
     else if(r.gap>0)reasons.push('有缺口 '+r.gap+' 吨');
     else reasons.push('本地已饱和');
-    reasons.push('一级净收益 ¥'+netOf(r.m,1)+'/吨');
+    reasons.push(cat().g1Short+'净收益 ¥'+netOf(r.m,1)+'/吨');
     if(r.m.hours<=16)reasons.push('运距近、损耗低');
     if(r.alloc===0)reasons.push('本批不分配，避免压货');
     r.reason=reasons.join('；');
@@ -472,14 +606,14 @@ function allocate(){
 function fmt(n){return '¥'+Math.round(n).toLocaleString('zh-CN')}
 
 function run(doScroll){
-  var res=allocate();
+  var c=cat(),res=allocate();
   var wrap=document.getElementById('resultWrap');wrap.classList.add('show');
   document.getElementById('resultTime').textContent='· 按当前参数生成 · 总量守恒校验：分配 '+res.allocTotal+' 吨 + 未分配 '+res.unalloc+' 吨 = '+res.total+' 吨 ✓';
   var lossRate=res.allocTotal?(res.lossT/res.allocTotal*100):0;
   var sellRate=res.allocTotal?Math.round(res.rows.reduce(function(s,r){return s+r.alloc*r.sellRate},0)/res.allocTotal*100):0;
   document.getElementById('summaryCards').innerHTML=
     '<div class="sum"><label>预计净收入（多市场）</label><b>'+fmt(res.revenue)+'</b><small>已扣损耗与运费</small></div>'
-   +'<div class="sum"><label>已分配 / 批次总量</label><b>'+res.allocTotal+' / '+res.total+' 吨</b><small>未分配转暂存/加工渠道</small></div>'
+   +'<div class="sum"><label>已分配 / 批次总量</label><b>'+res.allocTotal+' / '+res.total+' 吨</b><small>未分配转'+c.unallocName+'</small></div>'
    +'<div class="sum"><label>预计损耗</label><b>'+res.lossT.toFixed(1)+' 吨</b><small>综合损耗率 '+lossRate.toFixed(1)+'%</small></div>'
    +'<div class="sum"><label>预计售罄率</label><b>'+sellRate+'%</b><small>48 小时内售出占比</small></div>';
   var bar=document.getElementById('allocBar'),legend=document.getElementById('allocLegend');
@@ -487,47 +621,106 @@ function run(doScroll){
   res.rows.forEach(function(r){ if(r.alloc>0){var i=document.createElement('i');i.style.width=(r.alloc/res.total*100)+'%';i.style.background=r.m.color;bar.appendChild(i);
     var s=document.createElement('span');s.innerHTML='<i style="background:'+r.m.color+'"></i>'+r.m.city+' '+r.alloc+' 吨';legend.appendChild(s);}});
   if(res.unalloc>0){var i2=document.createElement('i');i2.style.width=(res.unalloc/res.total*100)+'%';i2.style.background='#c3cede';bar.appendChild(i2);
-    var s2=document.createElement('span');s2.innerHTML='<i style="background:#c3cede"></i>暂存/加工 '+res.unalloc+' 吨';legend.appendChild(s2);}
+    var s2=document.createElement('span');s2.innerHTML='<i style="background:#c3cede"></i>'+c.unallocName+' '+res.unalloc+' 吨';legend.appendChild(s2);}
   document.getElementById('resultBody').innerHTML=res.rows.map(function(r){
     return '<tr><td><b>'+r.m.city+'</b></td><td>'+r.alloc+' 吨</td><td>'+(Math.round(r.a1*10)/10)+' / '+(Math.round(r.a2*10)/10)+' 吨</td><td>'+fmt(r.rev)+'</td><td>'+r.lossT.toFixed(1)+' 吨（'+r.m.loss+'%）</td><td class="reason">'+r.reason+'</td></tr>';
   }).join('');
-  document.getElementById('resultFoot').innerHTML='<tr><td>合计（已分配）</td><td>'+res.allocTotal+' 吨</td><td>'+res.allocG1+' / '+res.allocG2+' 吨</td><td>'+fmt(res.revenue)+'</td><td>'+res.lossT.toFixed(1)+' 吨</td><td class="reason">已分配一级 '+res.allocG1+' + 二级 '+res.allocG2+' = '+res.allocTotal+' 吨，与上方明细相加一致</td></tr>';
-  document.getElementById('unallocNote').textContent=res.unalloc>0?('未分配 '+res.unalloc+' 吨（一级 '+res.unalloc1+' 吨、二级 '+res.unalloc2+' 吨）：三地缺口合计小于批次量，强行发出只会压价。演示口径下转产地暂存并联系加工渠道，下一批应下调种植/采收量。守恒校验：已分配 '+res.allocTotal+' + 未分配 '+res.unalloc+' = 批次 '+res.total+' 吨；一级 '+res.allocG1+' + '+res.unalloc1+' = '+res.g1+' 吨；二级 '+res.allocG2+' + '+res.unalloc2+' = '+res.g2+' 吨。'):'本批已全部分配至三个市场，无剩余。';
+  document.getElementById('resultFoot').innerHTML='<tr><td>合计（已分配）</td><td>'+res.allocTotal+' 吨</td><td>'+res.allocG1+' / '+res.allocG2+' 吨</td><td>'+fmt(res.revenue)+'</td><td>'+res.lossT.toFixed(1)+' 吨</td><td class="reason">已分配'+c.g1Short+' '+res.allocG1+' + '+c.g2Short+' '+res.allocG2+' = '+res.allocTotal+' 吨，与上方明细相加一致</td></tr>';
+  document.getElementById('unallocNote').textContent=res.unalloc>0?('未分配 '+res.unalloc+' 吨（'+c.g1Short+' '+res.unalloc1+' 吨、'+c.g2Short+' '+res.unalloc2+' 吨）：'+c.unallocExplain+'守恒校验：已分配 '+res.allocTotal+' + 未分配 '+res.unalloc+' = 批次 '+res.total+' 吨；'+c.g1Short+' '+res.allocG1+' + '+res.unalloc1+' = '+res.g1+' 吨；'+c.g2Short+' '+res.allocG2+' + '+res.unalloc2+' = '+res.g2+' 吨。'):'本批已全部分配至三个市场，无剩余。';
   document.getElementById('mLoss').textContent=lossRate.toFixed(1)+'%';
   document.getElementById('mSell').textContent=sellRate+'%';
   renderCompare(res); lastMulti=res; renderMap();
   if(doScroll){wrap.scrollIntoView({behavior:'smooth',block:'nearest'});}
 }
 function renderCompare(res){
-  var sz=markets[0],g1=res.g1,g2=res.g2,total=res.total,gap=gapOf(sz);
+  var c=cat(),m0=markets[0],g1=res.g1,g2=res.g2,total=res.total,gap=gapOf(m0);
   var fit=Math.min(total,gap),excess=Math.max(0,total-fit);
-  var fitRev=(total? (fit*(g1/total)*netOf(sz,1)+fit*(g2/total)*netOf(sz,2)) : 0);
-  var excessRev=excess*((g1/Math.max(total,1))*sz.price1*0.55*0.88+(g2/Math.max(total,1))*sz.price2*0.55*0.88 - sz.freight*0.5);
+  var fitRev=(total? (fit*(g1/total)*netOf(m0,1)+fit*(g2/total)*netOf(m0,2)) : 0);
+  var f=(1-c.excessDiscount)*(1-c.excessLoss/100);
+  var excessRev=excess*((g1/Math.max(total,1))*m0.price1*f+(g2/Math.max(total,1))*m0.price2*f - m0.freight*0.5);
   var singleRev=Math.round(fitRev+Math.max(0,excessRev));
-  var singleLoss=Math.round((fit*sz.loss/100+excess*0.12)*10)/10;
+  var singleLoss=Math.round((fit*m0.loss/100+excess*c.excessLoss/100)*10)/10;
   var singleSell=total?Math.round((fit*0.93+excess*0.35)/total*100):0;
   var multiSell=res.allocTotal?Math.round(res.rows.reduce(function(s,r){return s+r.alloc*r.sellRate},0)/res.allocTotal*100):0;
   var multiLossRate=res.allocTotal?(res.lossT/res.allocTotal*100):0;
   var singleLossRate=total?(singleLoss/total*100):0;
   document.getElementById('singleRev').innerHTML=fmt(singleRev)+' <small>预计净收入</small>';
   document.getElementById('multiRev').innerHTML=fmt(res.revenue)+' <small>预计净收入</small>';
-  document.getElementById('singleList').innerHTML='<li>'+total+' 吨全压深圳，但深圳缺口只有 '+gap+' 吨，超出 '+excess+' 吨</li><li>超量部分降价约 45% 清仓，损耗率升至 12%</li><li>预计损耗 '+singleLoss.toFixed(1)+' 吨 · 售罄率约 '+singleSell+'%</li><li>滞销风险：<b style="color:var(--red)">高</b>——价格被自己打下来，还挤占档口周转</li>';
-  document.getElementById('multiList').innerHTML='<li>按缺口与净收益分流：'+res.rows.map(function(r){return r.m.city+' '+r.alloc+' 吨'}).join('、')+(res.unalloc>0?'，暂存/加工 '+res.unalloc+' 吨':'')+'</li><li>每个市场分配量不超过缺口，不制造压货</li><li>预计损耗 '+res.lossT.toFixed(1)+' 吨 · 售罄率约 '+multiSell+'%</li><li>滞销风险：<b style="color:var(--green)">低</b>——在途还可按异常规则改向</li>';
+  document.getElementById('singleList').innerHTML='<li>'+total+' 吨全压'+m0.city+'，但'+m0.city+'缺口只有 '+gap+' 吨，超出 '+excess+' 吨</li><li>超量部分降价约 '+Math.round(c.excessDiscount*100)+'% 清仓，损耗率升至 '+c.excessLoss+'%</li><li>预计损耗 '+singleLoss.toFixed(1)+' 吨 · 售罄率约 '+singleSell+'%</li><li>滞销风险：<b style="color:var(--red)">高</b>——价格被自己打下来，还挤占档口周转</li>';
+  document.getElementById('multiList').innerHTML='<li>按缺口与净收益分流：'+res.rows.map(function(r){return r.m.city+' '+r.alloc+' 吨'}).join('、')+(res.unalloc>0?'，'+c.unallocName+' '+res.unalloc+' 吨':'')+'</li><li>每个市场分配量不超过缺口，不制造压货</li><li>预计损耗 '+res.lossT.toFixed(1)+' 吨 · 售罄率约 '+multiSell+'%</li><li>滞销风险：<b style="color:var(--green)">低</b>——在途还可按异常规则改向</li>';
   var diff=res.revenue-singleRev;
   document.getElementById('vsRow').innerHTML=
-    '<div><label>收入差（多市场 − 只发深圳）</label><b style="color:'+(diff>=0?'var(--green)':'var(--red)')+'">'+(diff>=0?'+':'')+fmt(diff).replace('¥','¥ ')+'</b></div>'
+    '<div><label>收入差（多市场 − 只发'+m0.city+'）</label><b style="color:'+(diff>=0?'var(--green)':'var(--red)')+'">'+(diff>=0?'+':'')+fmt(diff).replace('¥','¥ ')+'</b></div>'
    +'<div><label>损耗率差</label><b>'+multiLossRate.toFixed(1)+'% vs '+singleLossRate.toFixed(1)+'%</b></div>'
    +'<div><label>售罄率差</label><b>'+multiSell+'% vs '+singleSell+'%</b></div>';
 }
+
+/* ---- category switch ---- */
+function buildCatSwitch(){
+  var grid=document.getElementById('catGrid');grid.innerHTML='';
+  CATS.forEach(function(c,i){
+    var b=document.createElement('button');b.type='button';b.className='cat-btn'+(i===curCat?' active':'');
+    b.innerHTML='<div class="cn">'+c.name+'</div><div class="co">'+c.originCity+'基地 · '+c.markets.map(function(m){return m.city}).join(' / ')+'</div><div class="crow"><span class="cat-win">'+c.windowShort+'</span><span class="cat-trait">'+c.trait+'</span></div>';
+    b.addEventListener('click',function(){if(i!==curCat)applyCategory(i);});
+    grid.appendChild(b);
+  });
+  document.getElementById('catSummary').textContent=cat().summary;
+}
+function renderRisks(){
+  document.getElementById('riskGrid').innerHTML=cat().risks.map(function(r){
+    return '<div class="risk"><div class="ic">'+r.ic+'</div><h3>'+r.t+'</h3><p>'+r.p+'</p><ul>'+r.items.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div>';
+  }).join('');
+}
+function applyCategory(i){
+  curCat=i;var c=cat();
+  CHAIN=c.chain;chainIdx=0;buildChain();renderChain(0);
+  markets=JSON.parse(JSON.stringify(c.markets));
+  ORIGIN={name:c.originLabel,short:c.originCity,lon:c.lon,lat:c.lat,ax:c.originAx,dx:c.originDx};
+  mapSel=c.markets[0].id;mapMode='multi';
+  document.title='由场到链调度应用 — '+c.name+'批次演示';
+  document.getElementById('topCatLabel').textContent=c.name+'批次演示';
+  document.getElementById('heroBatchTag').textContent='案例批次：'+c.name+' '+c.batchCode;
+  document.getElementById('heroRouteTag').textContent='1 个产地（'+c.originCity+'）· 3 个市场（'+c.markets.map(function(m){return m.city}).join(' / ')+'）';
+  document.getElementById('batchTitle').textContent='📦 待分配批次 · '+c.name;
+  document.getElementById('batchMeta').innerHTML=c.baseName+' · 批次 '+c.batchCode+'<br>'+c.harvestText+' · 保鲜窗口 '+c.windowText+'<br>'+c.statusText;
+  document.getElementById('g1Label').textContent=c.g1Name+'数量';
+  document.getElementById('g2Label').textContent=c.g2Name+'数量';
+  document.getElementById('g1Desc').textContent=c.g1Desc;
+  document.getElementById('g2Desc').textContent=c.g2Desc;
+  document.getElementById('allocGradeHead').textContent='其中'+c.g1Short+'/'+c.g2Short;
+  g1r.min=c.g1Min;g1r.max=c.g1Max;g2r.min=c.g2Min;g2r.max=c.g2Max;
+  g1n.min=0;g1n.max=c.g1Max;g2n.min=0;g2n.max=c.g2Max;
+  g1n.value=c.g1;g2n.value=c.g2;
+  document.getElementById('mapTitle').textContent='流通调度地图：货从'+c.originCity+'发往哪里';
+  var svg=document.getElementById('chinaMap');if(svg)svg.setAttribute('aria-label','中国地图上的'+c.name+'流通调度流向：从'+c.baseName+'发往'+c.markets.map(function(m){return m.city}).join('、'));
+  document.getElementById('segSingle').textContent='只发'+c.markets[0].city;
+  document.getElementById('planSingleTitle').textContent='方案 A · 只发'+c.markets[0].city;
+  document.getElementById('compHint').textContent='方案 A 模型：超出'+c.markets[0].city+'缺口的货只能降价约 '+Math.round(c.excessDiscount*100)+'% 清仓，损耗率升至 '+c.excessLoss+'%，未售出部分按报损处理。先点上方「生成调度方案」，对比会同步刷新。';
+  document.getElementById('mOntime').textContent=c.ontime;
+  document.getElementById('mPayback').textContent=c.payback;
+  document.getElementById('mGradeLabel').textContent=c.gradeLabel;
+  document.getElementById('mGradeNote').textContent=c.gradeNote;
+  document.getElementById('fbText').textContent=c.feedback;
+  document.getElementById('fbFlow').innerHTML=c.flowSteps.map(function(s,j){return (j>0?'<em>→</em>':'')+'<span>'+s+'</span>'}).join('');
+  renderRisks();
+  buildCatSwitch();
+  renderMarkets();syncBatch();run(false);
+}
+document.getElementById('btnRun').addEventListener('click',function(){run(true);});
+document.getElementById('btnReset').addEventListener('click',function(){
+  var c=cat();markets=JSON.parse(JSON.stringify(c.markets));g1n.value=c.g1;g2n.value=c.g2;syncBatch();renderMarkets();run(false);
+});
+
 var CHINA_MAIN=[{"n": "北京市", "d": "M672.7,263.5L675.2,262.0L667.0,261.1L663.2,257.4L662.2,254.7L661.5,256.2L659.3,256.1L659.7,257.6L657.6,257.1L659.3,260.1L656.2,259.6L654.9,262.0L648.8,264.2L652.0,269.3L650.2,271.5L649.1,270.9L644.3,273.6L643.9,275.1L646.0,277.5L644.2,278.1L645.3,281.6L647.5,281.2L649.6,283.2L651.2,281.5L655.5,281.7L656.4,283.4L659.0,284.4L658.5,282.8L660.4,281.6L664.4,281.6L666.7,278.2L664.3,276.2L664.2,273.5L667.9,273.6L672.7,271.6L673.3,270.0L670.9,267.4L670.6,264.9L672.7,263.5Z"}, {"n": "天津市", "d": "M679.0,285.2L680.6,285.0L681.5,282.0L679.0,281.5L678.2,282.8L677.3,282.0L677.5,280.3L675.1,276.0L675.7,274.2L679.2,274.8L679.1,273.1L675.7,269.9L673.7,269.6L672.7,271.6L670.4,272.9L669.9,276.4L671.3,277.2L669.8,277.5L670.2,280.7L667.0,280.7L666.5,279.6L664.7,281.2L664.3,284.0L665.6,284.6L664.8,285.7L665.8,286.3L666.2,290.5L663.8,291.9L663.7,297.1L665.4,297.3L665.7,298.4L668.5,298.4L669.1,300.2L670.7,299.2L671.3,300.7L678.4,298.4L677.2,295.7L680.2,295.2L680.6,290.3L683.5,288.3L680.3,285.9L675.3,286.0L676.5,284.8L679.0,285.2ZM679.6,285.7L680.2,285.1L679.0,285.2L679.6,285.7Z"}, {"n": "河北省", "d": "M674.5,262.2L673.9,263.6L670.6,264.9L670.9,267.4L672.8,269.9L675.7,269.9L679.1,273.1L679.2,274.8L675.7,274.2L675.2,275.1L675.7,278.3L677.5,280.3L677.1,281.5L678.2,282.8L679.0,281.5L681.5,282.0L679.7,286.0L682.9,287.2L682.9,288.8L684.4,289.2L685.9,291.9L688.0,292.3L689.9,294.2L691.6,293.1L690.5,290.9L691.2,290.2L696.8,289.3L696.4,290.3L701.6,285.9L703.0,279.0L705.5,277.7L705.6,276.2L710.6,274.9L708.5,272.2L708.7,270.3L707.1,269.9L705.9,264.1L701.3,264.2L699.7,262.5L700.3,261.6L698.3,261.9L695.2,259.0L696.0,256.5L697.5,256.4L696.6,254.8L698.7,254.0L701.1,250.0L695.9,250.2L695.2,248.9L693.6,249.8L687.7,249.5L687.0,245.6L684.5,242.3L685.2,240.8L686.9,241.5L687.5,240.2L686.5,238.6L687.2,237.6L686.1,236.9L686.9,236.3L686.1,235.7L684.3,236.7L684.1,234.2L682.2,233.1L683.4,231.9L682.9,230.3L679.2,226.0L674.6,226.3L673.4,228.9L668.9,228.5L666.3,229.9L666.0,233.9L664.3,233.7L665.9,235.7L664.4,237.8L660.8,238.7L657.2,237.4L654.0,241.5L652.6,241.1L651.2,238.4L650.0,238.5L642.7,242.7L643.2,244.7L640.6,245.2L639.0,244.3L635.4,244.7L635.5,240.8L636.6,240.2L635.4,235.6L634.4,234.6L630.9,234.9L629.7,236.2L630.2,237.7L627.8,238.2L625.5,241.2L626.0,246.3L623.0,246.0L620.7,247.8L621.7,248.5L621.0,249.9L622.7,251.5L619.8,254.0L623.4,257.1L623.2,258.9L626.7,263.3L627.2,267.3L630.5,267.8L629.5,269.2L624.0,270.6L623.8,272.8L622.3,272.1L621.2,273.9L622.9,274.4L623.2,275.7L625.7,275.7L625.7,276.7L628.4,276.6L628.6,280.6L631.0,282.0L629.0,286.9L629.6,288.6L627.7,291.2L624.1,291.6L623.3,290.1L621.0,291.3L619.0,293.3L620.1,297.0L615.9,300.7L615.7,306.0L620.0,307.9L623.2,315.3L622.4,316.4L624.6,316.9L619.1,326.6L619.1,332.0L618.0,331.5L617.7,333.2L614.5,334.7L616.3,337.7L615.8,338.7L618.5,341.1L627.7,343.1L631.3,345.6L636.2,345.2L636.2,346.8L639.4,343.9L641.1,344.2L642.2,346.1L644.8,345.0L644.4,342.7L643.0,342.1L641.6,338.6L644.7,333.8L647.8,332.9L652.1,323.2L656.0,322.7L656.8,321.9L655.9,320.5L657.5,318.7L659.0,320.7L664.6,313.7L674.1,313.6L676.3,309.6L679.1,308.5L681.9,304.0L679.2,304.1L677.1,299.4L671.3,300.7L670.7,299.2L669.1,300.2L668.5,298.4L665.7,298.4L665.4,297.3L663.7,297.1L663.8,291.9L666.2,290.5L665.8,286.3L664.8,285.7L665.6,284.6L664.3,284.0L664.7,281.2L660.4,281.6L658.5,282.8L659.0,284.4L656.4,283.4L655.5,281.7L651.2,281.5L648.8,283.1L647.5,281.2L645.3,281.6L644.1,278.7L646.0,277.5L643.9,275.1L644.3,273.6L649.1,270.9L650.2,271.5L652.0,269.3L648.8,264.2L654.9,262.0L656.2,259.6L659.3,260.1L657.6,257.1L659.7,257.6L659.3,256.1L661.5,256.2L661.7,254.8L667.0,261.1L674.5,262.2ZM670.7,272.7L664.2,273.5L664.3,276.2L666.3,277.0L665.8,279.9L667.0,280.7L670.2,280.7L669.8,277.5L671.3,277.2L669.8,275.2L670.7,272.7ZM679.3,285.6L676.5,284.8L675.3,286.0L677.5,286.6L679.3,285.6Z"}, {"n": "山西省", "d": "M568.2,373.5L574.9,373.2L576.3,371.1L579.7,369.7L586.1,369.0L589.7,365.0L593.4,365.1L593.4,361.0L604.1,362.3L607.4,360.7L607.4,359.5L609.4,360.0L610.3,357.9L612.1,358.3L612.2,357.3L615.0,356.4L615.7,354.1L616.9,354.5L616.2,351.1L617.4,350.8L617.3,345.5L618.2,345.4L617.3,344.5L618.5,341.1L615.8,338.7L616.3,337.7L614.5,334.7L617.7,333.2L618.0,331.5L619.1,332.0L619.1,326.6L624.6,316.9L622.4,316.4L623.2,315.3L620.0,307.9L615.7,306.0L615.9,300.7L620.1,297.0L619.0,293.3L621.0,291.3L623.3,290.1L624.1,291.6L627.7,291.2L629.6,288.6L629.0,286.9L631.0,282.0L628.6,280.6L628.4,276.6L625.7,276.7L625.7,275.7L623.2,275.7L622.9,274.4L621.2,273.9L622.3,272.1L623.8,272.8L624.0,270.6L629.5,269.2L630.5,267.8L627.2,267.3L626.7,263.3L624.5,260.6L623.5,261.2L623.4,264.4L620.3,265.7L619.4,264.6L615.9,267.7L612.3,268.3L611.3,266.6L608.0,267.4L606.0,268.1L605.2,270.4L603.7,271.1L599.3,268.6L597.2,269.4L592.1,277.9L591.6,281.1L589.3,281.7L585.0,280.4L582.9,284.6L579.6,285.1L581.2,287.0L579.6,291.4L577.2,293.1L577.6,295.4L575.7,299.4L575.6,302.6L574.2,302.8L570.1,307.4L570.3,311.8L573.5,315.2L574.4,319.1L573.6,321.1L572.2,321.4L572.9,324.1L568.2,329.0L569.2,334.2L568.4,335.3L570.0,337.0L569.2,344.7L571.6,354.5L566.0,368.4L565.9,371.8L568.2,373.5Z"}, {"n": "内蒙古自治区", "d": "M370.1,222.7L380.2,243.7L376.9,247.7L382.1,254.0L387.5,257.3L387.7,263.7L391.9,261.7L391.0,260.4L392.5,259.9L394.5,263.0L394.4,261.2L397.3,259.8L399.0,261.7L400.1,258.4L406.0,258.6L407.6,257.0L414.1,258.1L416.1,261.0L415.0,269.0L410.1,273.9L404.1,276.3L409.8,276.7L416.3,280.0L417.4,283.2L420.0,283.7L420.0,285.2L425.1,285.1L425.0,292.1L426.9,292.5L427.0,293.5L430.9,292.2L430.5,293.6L432.5,295.4L432.5,296.7L436.5,298.9L439.2,298.8L443.6,294.6L440.0,290.9L441.0,290.5L449.3,287.9L457.6,290.7L462.7,286.5L470.3,284.1L473.8,284.8L473.2,287.1L475.1,289.6L475.4,292.8L470.4,299.1L463.7,303.5L465.5,308.1L462.9,310.3L463.6,313.5L467.8,315.0L475.3,321.9L479.0,319.9L487.9,318.7L492.2,316.4L496.5,316.5L496.8,315.0L498.9,314.6L500.1,310.9L499.0,308.7L500.5,305.5L500.3,299.2L502.1,294.2L504.7,289.7L506.8,289.9L506.7,287.7L510.2,287.5L511.5,285.6L514.2,285.7L514.4,288.6L517.1,292.1L513.1,297.7L511.5,303.8L509.7,305.1L516.6,308.5L520.4,308.1L524.1,311.0L523.7,311.9L532.2,314.9L532.9,317.4L544.2,316.8L544.5,310.1L546.5,312.4L548.5,310.5L546.6,307.1L548.3,303.0L551.7,299.5L553.0,299.4L552.6,298.1L556.9,295.2L558.9,291.5L561.3,290.6L561.0,287.6L561.9,288.7L565.8,287.4L564.8,284.2L568.3,286.9L570.4,285.5L571.9,287.7L573.0,287.5L575.9,283.2L579.6,281.8L578.8,285.6L582.6,284.8L585.0,280.4L589.3,281.7L591.6,281.1L592.1,277.9L597.2,269.4L599.3,268.6L603.7,271.1L605.2,270.4L606.0,268.1L608.0,267.4L611.3,266.6L612.3,268.3L615.0,268.0L619.4,264.6L620.3,265.7L623.4,264.4L623.5,261.2L624.5,260.6L623.4,257.1L619.8,254.0L622.7,251.5L620.6,248.2L623.0,246.0L626.0,246.3L625.5,241.2L627.8,238.2L630.2,237.7L629.7,236.2L630.9,234.9L634.4,234.6L635.4,235.6L636.6,240.2L635.5,240.8L635.4,244.7L639.0,244.3L640.6,245.2L643.2,244.7L642.7,242.7L650.0,238.5L651.2,238.4L652.6,241.1L654.0,241.5L657.2,237.4L660.8,238.7L664.4,237.8L665.9,235.7L664.3,233.7L666.0,233.9L666.3,229.9L668.9,228.5L673.4,228.9L674.6,226.3L679.2,226.0L682.9,230.3L683.4,231.9L682.2,233.1L684.1,234.2L684.3,236.7L686.1,235.7L686.9,236.3L686.1,236.9L687.2,237.6L686.5,238.6L687.5,240.2L686.9,241.5L685.2,240.8L684.5,242.3L687.0,245.6L686.6,247.1L688.2,250.0L695.2,248.9L695.9,250.2L700.5,250.6L703.1,248.0L702.9,245.3L703.8,245.3L702.1,243.7L701.9,241.2L703.3,235.7L701.1,233.7L705.0,230.2L706.8,232.7L710.1,233.4L713.0,242.7L713.9,242.9L716.6,238.7L719.3,237.1L719.5,235.4L725.8,232.4L728.6,232.7L733.3,228.6L736.6,227.9L738.0,229.3L740.8,227.1L741.6,224.7L745.6,224.7L745.6,223.9L748.4,224.8L749.4,223.5L747.8,222.1L749.1,221.8L755.2,224.3L755.8,223.2L760.9,222.1L760.0,221.5L761.4,219.1L764.6,218.2L766.1,218.9L768.1,212.1L764.8,210.8L763.8,211.4L762.2,209.9L762.1,208.8L764.3,208.9L763.8,207.9L765.6,207.3L762.5,200.0L763.3,197.6L759.4,193.8L759.4,191.2L752.6,195.3L746.6,195.9L746.8,191.8L744.5,189.9L744.9,187.2L744.0,187.0L745.0,186.4L743.2,183.8L744.1,179.5L746.1,177.1L744.7,176.7L745.0,174.1L742.5,172.8L742.1,169.4L737.2,168.3L739.8,166.1L738.9,163.8L740.2,163.3L746.3,167.5L748.1,166.4L747.9,165.3L749.2,165.3L750.1,167.7L750.8,167.0L753.6,169.2L754.9,165.4L754.4,162.4L758.2,161.9L760.2,159.2L757.7,155.8L757.5,153.2L766.6,151.1L766.6,147.4L765.1,148.5L765.4,146.4L762.0,145.4L763.6,146.5L763.1,148.3L760.8,148.1L760.0,150.1L757.6,150.3L756.1,148.9L755.9,146.1L754.1,145.8L755.3,144.0L751.7,143.1L748.8,138.9L751.4,135.3L759.9,131.0L762.0,127.8L766.2,126.1L776.4,117.1L779.6,123.8L778.7,125.3L780.4,124.3L781.2,121.5L780.3,116.7L784.6,106.4L786.1,105.2L789.3,106.2L790.8,105.1L791.6,100.2L791.0,97.6L789.4,96.5L790.8,96.2L790.4,90.9L792.4,88.9L791.4,88.3L794.2,86.2L795.5,82.4L799.9,79.8L798.9,76.4L802.5,74.1L803.4,71.0L798.9,67.6L792.8,60.3L789.4,59.6L785.5,64.8L781.9,65.7L779.9,64.8L778.6,66.8L776.1,65.4L771.4,66.2L768.2,64.4L767.4,65.9L764.1,66.8L757.5,66.0L755.3,63.0L753.4,53.8L751.9,52.1L754.3,48.7L749.7,47.9L749.2,46.1L745.0,43.9L741.7,47.9L738.2,47.5L737.1,45.2L730.2,42.3L736.4,38.2L739.3,34.6L737.7,30.5L735.0,28.8L724.8,30.0L717.0,37.4L713.0,39.1L713.6,42.6L719.4,41.5L723.5,43.5L721.9,47.4L723.8,48.6L724.3,50.5L722.4,54.7L713.8,59.3L711.7,65.1L708.9,67.8L709.0,70.1L704.9,74.0L705.1,76.1L701.7,79.1L700.8,82.5L699.4,83.0L702.9,83.6L702.8,87.1L698.9,90.4L691.1,91.4L689.8,93.3L679.6,99.0L668.5,95.8L663.3,93.0L653.2,110.9L653.7,111.8L649.5,117.5L649.8,122.2L645.4,124.1L646.2,128.4L651.6,132.8L656.5,129.2L659.3,130.0L664.4,128.8L668.9,130.2L673.3,133.6L679.7,126.7L684.4,126.1L691.0,127.1L694.1,131.2L699.5,133.1L699.8,135.4L703.0,136.6L702.3,137.5L708.2,141.8L711.4,147.1L711.2,151.4L709.6,151.2L707.7,153.0L705.9,152.1L703.1,152.7L699.3,151.9L696.2,149.5L694.3,151.1L687.2,150.2L678.7,154.2L676.4,152.7L673.8,153.1L673.1,157.1L665.0,156.7L661.3,158.4L656.6,164.4L656.8,167.9L655.1,169.5L653.0,169.6L648.0,173.7L643.0,174.9L637.3,175.2L633.7,174.1L630.8,175.0L629.4,178.2L624.3,183.0L621.1,183.7L617.0,186.8L605.3,185.1L601.5,183.4L599.1,180.8L591.1,181.2L586.9,186.2L583.7,194.0L587.4,199.4L590.6,201.7L591.8,206.2L589.4,206.6L586.0,209.9L577.8,212.9L569.1,223.0L555.7,228.7L547.9,228.9L545.2,230.1L536.1,228.9L526.1,229.8L524.5,228.9L498.6,238.3L491.0,241.9L487.6,245.0L486.3,243.7L480.4,243.6L480.5,239.7L470.5,241.0L463.8,239.5L453.2,234.5L449.2,234.7L443.6,233.1L439.6,228.1L425.4,225.0L417.4,224.7L416.6,225.6L405.2,226.9L385.4,225.3L370.1,222.7Z"}, {"n": "辽宁省", "d": "M765.5,278.1L774.0,277.4L774.8,278.8L778.1,273.8L777.7,272.7L783.6,267.3L786.2,265.3L788.2,265.6L787.7,264.3L791.7,262.1L793.8,262.5L796.3,259.7L797.8,260.0L797.1,259.5L798.1,258.2L796.3,257.0L799.4,252.7L795.7,248.4L794.2,243.3L792.3,243.3L791.9,240.6L792.8,238.7L792.0,237.8L794.9,234.9L792.1,234.7L792.0,232.0L790.1,231.7L790.3,229.5L788.5,228.2L789.0,225.9L787.7,225.7L787.1,222.6L785.6,222.8L785.7,216.5L779.5,221.8L778.1,221.2L779.1,219.7L777.5,219.0L778.9,217.6L776.6,214.7L773.0,213.8L769.5,209.9L766.1,218.9L764.6,218.2L761.4,219.1L760.0,221.5L760.9,222.1L755.8,223.2L755.2,224.3L749.1,221.8L747.8,222.1L749.4,223.5L748.4,224.8L745.6,223.9L745.6,224.7L741.6,224.7L740.8,227.1L738.0,229.3L736.6,227.9L733.3,228.6L728.6,232.7L725.8,232.4L719.5,235.4L719.3,237.1L716.6,238.7L713.9,242.9L713.0,242.7L710.1,233.4L706.8,232.7L705.0,230.2L701.7,232.6L701.1,233.7L703.3,235.7L701.9,241.2L702.1,243.7L703.7,244.9L702.9,245.3L703.5,247.1L698.7,254.0L696.6,254.8L697.5,256.4L696.0,256.5L695.2,259.0L698.3,261.9L700.3,261.6L699.7,262.5L701.3,264.2L705.9,264.1L707.1,269.9L708.7,270.3L708.5,272.2L710.3,274.4L719.9,270.5L721.8,265.7L724.8,263.2L724.9,261.8L728.0,261.1L727.1,259.3L728.8,259.5L729.4,258.2L734.1,258.9L735.0,258.0L735.8,259.1L739.7,257.7L741.5,259.5L741.8,261.6L744.7,261.8L746.2,264.6L745.5,267.1L741.6,269.7L742.4,271.8L739.0,275.4L735.6,276.5L734.3,281.1L730.9,282.4L732.0,283.8L731.6,285.7L735.2,287.3L738.4,285.9L736.3,287.7L737.7,290.4L737.0,291.1L736.4,289.7L735.1,291.9L733.1,291.5L732.6,292.9L728.8,294.0L729.6,297.7L738.1,294.9L736.8,293.5L737.6,292.4L741.3,293.1L740.3,291.9L743.4,291.5L745.0,289.6L744.3,288.6L748.7,285.0L757.7,280.5L760.7,280.3L761.6,278.7L763.4,279.2L765.5,278.1ZM752.1,287.3L750.1,287.2L752.1,287.3ZM747.3,289.4L748.5,289.6L748.4,288.6L747.3,289.4ZM752.9,288.3L753.8,288.3L751.9,288.3L752.9,288.3ZM759.9,292.1L760.6,291.5L759.7,290.9L759.9,292.1Z"}, {"n": "吉林省", "d": "M856.5,229.7L858.7,228.7L859.7,221.7L861.8,218.8L866.7,220.9L866.4,224.3L869.2,226.2L869.0,227.2L870.3,225.9L871.2,229.3L872.2,229.5L871.0,228.0L872.0,226.3L871.4,225.0L868.6,223.9L874.5,221.2L878.2,221.5L878.0,220.3L879.7,220.1L879.0,218.6L880.6,216.5L882.3,209.8L879.6,211.1L877.9,209.6L875.5,210.9L872.0,207.5L868.7,207.0L868.0,199.7L863.7,203.6L861.8,200.1L858.6,202.8L851.3,203.9L851.0,208.0L845.7,209.0L843.4,205.4L843.9,203.2L842.0,202.6L839.6,197.7L839.7,193.6L838.1,191.1L835.1,194.2L833.2,194.1L833.9,198.1L829.2,199.2L824.8,193.0L824.5,191.1L825.9,190.0L820.2,188.7L818.2,190.1L817.3,185.4L818.9,183.1L817.0,179.7L814.4,179.7L811.0,177.5L806.0,179.6L802.5,179.2L797.9,175.7L797.8,172.7L793.9,173.2L792.9,174.9L789.0,175.1L786.2,172.3L785.8,174.0L778.5,174.1L777.7,172.1L772.5,168.0L773.5,166.7L772.0,164.9L773.1,163.4L771.9,158.5L766.0,159.6L761.2,158.7L758.2,161.9L754.4,162.4L754.9,165.4L753.6,169.2L750.8,167.0L750.1,167.7L749.2,165.3L747.9,165.3L748.1,166.4L746.3,167.5L743.1,164.5L738.9,163.8L739.8,166.1L737.2,168.3L742.1,169.4L742.5,172.8L745.0,174.1L744.7,176.7L746.1,177.1L744.1,179.5L743.2,183.8L745.0,186.4L744.0,187.0L744.9,187.2L744.5,189.9L746.8,191.8L746.6,195.9L752.6,195.3L759.4,191.2L759.4,193.8L763.3,197.6L762.5,200.0L765.3,205.9L765.2,208.1L763.8,207.9L764.3,208.9L762.1,208.8L763.8,211.4L764.8,210.8L768.1,212.1L768.7,210.3L770.4,210.5L773.0,213.8L776.6,214.7L778.9,217.6L777.5,219.0L779.1,219.7L778.1,221.2L779.5,221.8L785.7,216.5L785.6,222.8L787.1,222.6L787.7,225.7L789.0,225.9L788.5,228.2L790.3,229.5L790.1,231.7L792.0,232.0L792.1,234.7L794.9,234.9L791.9,238.1L792.8,238.7L792.3,243.3L794.2,243.3L795.7,248.4L799.4,252.7L796.3,257.8L799.8,258.2L803.1,257.1L804.4,254.1L806.9,252.6L809.1,249.3L810.6,249.0L810.0,248.3L811.6,243.4L812.8,243.4L812.9,241.9L814.5,242.8L816.5,240.8L820.2,244.7L819.3,245.8L821.3,246.8L825.7,247.0L827.0,248.2L832.5,247.6L834.2,249.1L837.3,245.2L834.2,241.2L834.1,238.3L833.0,237.4L846.8,236.9L847.1,235.6L850.7,233.5L851.1,230.4L853.0,228.9L855.7,230.7L856.5,229.7Z"}, {"n": "黑龙江省", "d": "M766.0,159.6L771.9,158.5L773.1,163.4L772.0,164.9L773.5,166.7L772.5,168.0L777.7,172.1L778.5,174.1L785.8,174.0L786.2,172.3L789.0,175.1L792.9,174.9L793.9,173.2L797.8,172.7L797.9,175.7L802.5,179.2L806.0,179.6L811.0,177.5L814.4,179.7L817.0,179.7L818.9,183.1L817.3,185.4L818.2,190.1L820.2,188.7L825.9,190.0L824.5,191.1L824.8,193.0L829.2,199.2L833.9,198.1L833.2,194.1L835.1,194.2L838.1,191.1L839.7,193.6L839.6,197.7L842.0,202.6L843.9,203.2L843.4,205.4L845.7,209.0L851.0,208.0L851.3,203.9L858.6,202.8L861.8,200.1L863.7,203.6L868.0,199.7L868.7,207.0L872.0,207.5L875.5,210.9L877.9,209.6L879.6,211.1L882.1,209.7L880.5,209.2L882.2,199.7L879.2,187.5L877.0,184.9L879.9,183.1L885.0,182.6L887.9,179.7L887.7,178.2L889.4,178.3L890.8,175.9L892.6,177.5L906.8,181.7L909.6,179.8L909.7,174.2L914.6,170.5L914.5,166.8L917.6,164.8L918.7,162.4L918.1,160.8L921.1,159.1L920.5,157.5L921.7,156.4L920.2,155.0L922.7,152.0L923.5,145.7L925.8,143.4L925.2,139.4L927.1,137.5L931.0,136.6L934.2,132.2L930.8,127.3L932.7,122.2L938.9,118.9L936.4,118.7L934.0,120.2L930.0,119.3L925.6,119.9L918.6,122.3L915.7,124.7L909.5,124.5L904.8,128.1L902.4,128.0L900.9,132.1L898.1,131.3L892.1,133.0L887.9,132.4L886.4,133.2L884.3,131.6L877.9,132.6L875.9,128.3L872.5,125.0L875.2,121.5L873.7,119.5L874.0,117.6L871.8,117.8L870.6,115.7L872.7,110.7L866.1,111.0L861.6,107.8L858.5,103.3L855.9,103.0L855.3,100.8L853.4,100.6L852.9,102.0L850.7,101.2L848.8,101.9L847.7,100.1L843.9,99.7L844.7,98.3L843.7,97.6L835.3,98.6L829.7,97.6L825.5,93.4L825.0,89.1L826.6,85.8L822.5,83.9L823.0,82.1L821.9,81.6L823.1,79.5L821.9,76.3L816.3,70.6L816.0,68.1L817.3,65.9L815.8,65.8L816.1,67.2L814.8,66.6L816.1,64.3L814.4,63.8L815.1,61.9L812.7,60.7L813.5,58.7L809.4,54.3L810.8,50.9L807.1,49.6L809.0,47.9L807.4,47.6L807.8,46.2L804.7,42.8L802.0,41.8L804.2,39.2L802.0,39.4L799.9,36.8L797.7,37.5L798.6,35.1L796.7,33.4L795.5,34.0L789.6,31.2L785.8,31.9L785.6,33.1L782.7,31.2L779.0,30.8L776.1,28.0L774.4,28.6L770.5,26.0L766.8,24.8L765.5,25.6L765.3,24.7L765.0,25.8L761.6,24.6L755.9,26.4L749.0,26.8L747.8,25.7L738.0,27.7L735.0,28.8L737.7,30.5L737.5,31.8L739.8,33.8L736.4,38.2L730.2,42.3L737.1,45.2L738.2,47.5L740.1,48.2L741.7,47.9L745.0,43.9L749.2,46.1L749.7,47.9L754.3,48.7L751.9,52.1L753.4,53.8L755.3,63.0L757.5,66.0L764.1,66.8L767.4,65.9L768.2,64.4L771.4,66.2L776.1,65.4L778.6,66.8L779.9,64.8L781.9,65.7L785.5,64.8L789.4,59.6L792.8,60.3L798.9,67.6L803.4,71.0L802.5,74.1L798.9,76.4L799.9,79.8L795.5,82.4L794.2,86.2L791.4,88.3L792.4,88.9L790.4,90.9L790.8,96.2L789.4,96.5L791.0,97.6L791.6,100.2L790.8,105.1L789.3,106.2L786.1,105.2L784.6,106.4L780.3,116.7L781.2,121.5L780.4,124.3L778.7,125.3L779.6,123.8L776.4,117.1L766.2,126.1L762.0,127.8L759.9,131.0L751.4,135.3L748.8,138.9L751.7,143.1L755.3,144.0L754.1,145.8L755.9,146.1L756.1,148.9L757.9,150.5L760.0,150.1L760.8,148.1L763.1,148.3L763.6,146.5L762.0,145.4L765.4,146.4L765.1,148.5L766.6,147.4L766.6,151.1L757.5,153.2L757.7,155.8L760.2,159.2L766.0,159.6Z"}, {"n": "上海市", "d": "M726.0,439.4L727.3,439.5L727.4,442.8L729.0,442.4L731.6,445.7L737.7,443.1L741.7,443.9L742.4,442.3L742.2,439.5L738.3,434.2L732.7,430.3L729.2,432.9L728.7,436.8L725.7,437.3L726.0,439.4ZM742.1,428.4L736.5,426.8L732.3,423.8L729.3,425.8L733.1,429.6L734.0,428.9L739.8,431.7L742.2,431.2L742.1,428.4ZM739.4,433.7L735.1,430.9L739.4,433.7ZM739.5,433.2L740.1,434.3L744.0,435.1L744.3,434.1L739.5,433.2Z"}, {"n": "江苏省", "d": "M672.2,374.2L670.0,376.6L668.6,371.4L664.3,366.6L664.2,367.7L661.8,367.3L658.6,368.9L658.1,372.8L664.9,377.4L667.0,377.4L668.2,381.8L670.4,383.3L675.2,383.4L676.0,384.8L676.9,384.0L678.8,386.6L678.8,389.9L684.9,389.4L684.1,394.2L683.3,393.9L681.6,398.8L683.1,400.5L685.8,399.4L687.1,403.5L686.3,405.8L688.1,408.1L693.8,407.8L693.6,405.7L694.7,405.7L695.2,403.8L697.8,403.8L699.2,406.2L700.3,406.2L701.0,410.2L698.8,413.0L696.1,410.5L691.0,410.6L691.4,412.5L692.9,412.7L693.0,415.3L692.2,417.5L690.2,417.8L688.4,420.0L688.0,422.6L690.1,424.3L689.7,425.4L692.1,425.8L693.0,426.7L692.1,427.8L694.1,427.2L695.4,428.3L695.3,432.5L693.3,433.8L694.4,435.5L702.8,434.2L703.4,436.6L706.5,437.8L707.7,436.7L711.3,436.6L714.2,440.6L718.1,440.7L717.9,441.8L719.0,441.2L720.1,444.2L723.2,441.9L723.0,440.3L726.0,439.4L725.7,437.3L728.7,436.8L729.2,432.9L733.1,429.6L729.3,425.8L730.5,424.4L732.3,423.8L736.5,426.8L742.1,428.4L740.3,422.2L738.9,420.3L734.4,418.1L733.9,413.4L726.9,410.1L726.2,408.5L727.2,405.5L725.0,397.9L723.6,396.7L717.2,378.9L707.1,374.1L704.5,372.2L705.4,371.1L703.2,370.7L705.0,370.7L704.1,370.1L701.1,369.9L700.7,366.5L701.1,365.3L702.1,365.6L701.8,364.0L695.4,365.7L693.3,370.8L694.3,371.3L689.4,372.5L688.2,376.9L685.2,377.6L684.5,375.7L685.3,374.6L683.7,374.1L683.8,372.5L681.8,372.1L679.4,372.6L679.5,375.0L677.8,374.5L676.4,376.0L672.2,374.2Z"}, {"n": "浙江省", "d": "M689.0,489.7L689.9,490.6L693.3,489.2L694.5,490.5L693.5,495.5L694.8,496.5L696.1,504.9L697.8,504.2L701.5,505.6L706.6,500.9L709.0,507.7L716.4,505.4L719.9,510.9L722.5,506.8L723.0,504.6L722.0,502.7L724.2,499.1L725.1,499.4L726.6,496.9L729.5,498.9L730.4,498.2L729.9,496.7L727.4,495.9L728.4,493.2L729.1,492.4L729.6,494.4L731.4,494.3L734.8,489.4L736.9,490.3L737.9,487.5L735.6,482.9L737.8,481.7L737.8,479.1L739.1,479.1L736.6,473.5L738.2,474.3L739.0,473.5L739.2,474.5L742.0,475.6L742.5,465.8L740.0,464.5L744.6,460.0L738.3,458.3L733.1,451.3L728.9,448.7L728.4,447.8L731.6,444.8L729.3,443.8L729.0,442.4L727.4,442.8L727.3,439.5L723.0,440.3L723.2,441.9L720.1,444.2L719.0,441.2L717.9,441.8L718.1,440.7L714.2,440.6L711.3,436.6L706.9,437.4L706.1,442.9L704.2,446.2L703.4,445.5L701.1,447.0L703.5,451.3L700.5,452.8L696.8,451.5L695.7,452.4L695.9,459.3L693.6,461.6L693.7,463.0L689.9,467.0L685.4,469.3L685.2,471.1L683.7,471.2L683.1,472.7L684.0,476.6L685.9,477.6L685.4,478.3L686.6,478.1L688.9,482.4L689.0,489.7ZM745.0,458.4L747.3,459.3L746.9,456.3L741.8,454.8L742.9,458.3L745.0,458.4ZM748.9,444.6L750.5,445.3L748.9,444.6ZM744.9,452.1L743.4,452.8L746.0,453.8L745.9,452.1L744.9,452.1ZM747.3,453.6L748.8,453.8L747.3,453.6ZM748.1,460.1L748.7,461.3L749.0,459.6L747.8,458.9L748.1,460.1ZM749.0,450.6L746.7,449.5L746.7,450.5L749.0,450.6ZM746.5,461.0L747.2,462.5L746.5,461.0ZM741.7,443.9L742.5,446.0L744.5,447.2L741.7,443.9ZM745.2,464.6L745.5,463.4L743.8,462.1L743.2,463.3L745.2,464.6ZM740.3,458.6L741.5,458.3L740.2,456.3L740.3,458.6ZM729.0,496.1L729.8,495.7L728.5,495.2L729.0,496.1Z"}, {"n": "安徽省", "d": "M661.5,384.3L662.0,386.6L654.8,389.9L651.9,384.4L647.4,383.4L645.7,386.9L647.0,387.0L645.9,388.7L647.1,392.2L642.7,393.7L641.8,400.5L638.1,401.4L636.0,400.6L635.7,403.1L640.5,405.6L640.5,410.5L643.7,410.8L646.9,413.9L651.2,410.9L650.2,412.1L651.6,418.3L651.2,424.8L647.6,425.4L644.9,427.4L643.1,430.6L643.1,433.3L644.2,433.4L646.3,437.1L648.0,436.1L653.4,439.5L653.6,440.6L650.5,442.3L648.9,445.5L651.2,448.6L651.0,452.4L653.5,454.4L654.5,461.5L656.7,462.0L660.8,459.8L661.3,457.3L662.5,456.7L666.0,459.1L662.6,463.5L663.3,466.2L669.2,463.5L668.6,461.3L670.8,459.5L671.3,461.2L673.7,460.9L675.6,465.7L682.6,465.9L684.7,467.5L684.5,468.9L687.2,468.8L687.4,467.5L689.9,467.0L692.2,464.7L695.9,459.3L695.7,452.4L696.8,451.5L700.5,452.8L703.5,451.3L701.1,447.0L703.4,445.5L704.2,446.2L707.0,439.4L706.9,437.4L703.4,436.6L702.8,434.2L694.4,435.5L693.3,433.8L695.3,432.5L695.4,428.3L694.1,427.2L692.1,427.8L693.0,426.7L690.3,426.1L690.1,424.3L688.0,422.6L688.4,420.0L690.2,417.8L692.2,417.5L693.0,415.3L692.9,412.7L691.4,412.5L691.0,410.6L696.1,410.5L698.8,413.0L701.0,410.2L700.3,406.2L699.2,406.2L697.8,403.8L695.2,403.8L694.7,405.7L693.6,405.7L693.8,407.8L688.1,408.1L686.3,405.8L687.1,403.5L685.8,399.4L683.1,400.5L681.6,398.8L683.3,393.9L684.1,394.2L684.9,389.4L678.8,389.9L678.8,386.6L676.9,384.0L676.0,384.8L675.2,383.4L670.4,383.3L667.9,381.5L667.0,377.4L664.9,377.4L658.1,372.8L655.5,374.0L654.9,376.1L658.1,379.7L661.2,379.7L660.4,382.3L661.5,384.3Z"}, {"n": "福建省", "d": "M697.6,550.7L697.7,549.1L696.7,549.6L695.9,548.5L697.3,547.1L696.2,545.4L698.6,546.3L697.9,547.6L699.5,548.2L699.3,549.9L699.5,546.1L701.5,547.2L703.2,545.6L699.7,543.0L700.8,541.5L702.8,542.6L702.9,540.6L704.3,541.1L704.1,542.6L704.9,542.0L704.8,543.4L705.7,543.4L706.2,542.0L706.5,544.0L707.6,541.5L709.1,542.9L710.5,541.8L709.3,537.9L707.8,539.3L707.6,541.4L704.7,538.5L706.5,537.6L708.4,531.5L706.6,528.7L707.6,526.9L711.8,525.3L710.0,523.8L709.3,521.0L706.2,520.3L707.5,518.4L710.6,519.9L711.6,517.3L713.4,517.6L709.9,522.1L714.6,520.0L714.5,517.1L713.3,515.9L716.0,515.1L716.7,511.7L719.4,510.7L716.4,505.4L709.0,507.7L706.6,500.9L701.5,505.6L697.8,504.2L696.1,504.9L694.8,496.5L693.5,495.5L694.5,490.5L693.3,489.2L689.9,490.6L688.9,489.6L687.2,490.9L687.8,493.3L684.8,493.8L684.0,495.5L680.3,496.0L678.6,498.6L675.3,495.3L671.7,497.3L671.9,499.3L670.6,500.8L667.6,501.9L670.1,508.0L668.3,511.5L662.7,513.8L660.7,516.3L661.5,524.9L660.3,524.2L658.7,526.3L658.4,528.6L659.6,528.6L659.8,529.7L658.0,532.4L654.5,534.3L655.2,535.8L653.5,537.2L652.6,544.3L650.3,546.3L651.4,549.2L650.6,550.9L653.5,552.9L655.4,552.4L656.2,554.0L658.4,552.4L658.1,553.8L660.5,557.4L664.7,556.5L663.9,558.5L667.5,565.3L666.5,567.4L667.2,571.2L670.4,576.6L672.0,576.8L674.5,576.2L677.6,570.8L679.4,570.3L682.8,564.9L684.9,563.6L683.2,560.9L684.3,558.1L686.1,559.1L690.2,557.4L691.7,559.0L694.3,554.3L692.2,553.0L697.3,552.4L696.3,551.4L697.6,550.7ZM688.7,559.1L687.0,559.8L687.4,561.5L689.7,560.5L688.7,559.1ZM704.6,546.5L705.4,547.3L706.0,546.3L704.6,545.4L704.6,546.5ZM685.6,559.3L683.9,558.6L683.8,560.5L685.6,559.3ZM707.5,520.2L708.7,519.2L707.5,520.2Z"}, {"n": "江西省", "d": "M685.4,469.3L682.6,465.9L675.6,465.7L673.7,460.9L671.3,461.2L670.8,459.5L668.6,461.3L669.2,463.5L663.3,466.2L662.3,463.8L666.0,459.1L662.5,456.7L661.3,457.3L660.8,459.8L656.7,462.0L655.1,461.3L651.1,463.2L647.5,460.9L645.2,461.1L641.8,465.2L639.2,464.0L639.8,467.2L637.5,466.0L635.4,467.8L636.7,468.0L635.9,469.2L630.3,470.6L627.1,469.8L626.3,472.2L623.4,472.8L621.8,474.9L622.1,477.7L624.8,479.7L623.8,484.7L625.8,486.0L625.1,487.0L626.3,489.1L622.4,492.0L622.9,494.4L618.8,496.2L618.9,498.7L616.2,503.3L616.7,507.0L620.6,506.3L619.1,511.6L621.4,514.3L620.0,516.9L620.4,519.5L624.1,521.3L621.9,529.0L625.2,527.8L626.1,529.0L623.2,530.4L621.3,536.5L622.2,539.1L621.7,542.0L623.3,543.5L622.8,545.1L628.2,544.3L630.6,542.5L633.6,545.1L632.8,547.0L633.5,547.9L630.9,548.7L628.4,551.1L627.5,554.8L625.0,555.9L628.5,559.4L632.5,557.8L633.1,558.9L633.4,557.4L635.5,558.2L636.1,556.4L639.1,556.3L643.7,554.0L647.8,558.5L650.2,558.2L648.8,554.8L649.9,551.8L651.1,552.4L650.6,550.9L651.4,550.9L650.3,546.3L652.6,544.3L653.5,537.2L655.2,535.8L654.5,534.3L658.0,532.4L659.8,529.7L659.6,528.6L658.4,528.6L658.7,526.3L660.3,524.2L661.5,524.9L662.1,523.0L660.6,521.5L660.7,516.3L662.7,513.8L668.3,511.5L670.1,508.0L667.6,501.9L670.6,500.8L671.9,499.3L671.7,497.3L675.3,495.3L678.6,498.6L680.3,496.0L684.0,495.5L684.8,493.8L687.8,493.3L687.2,490.9L689.7,488.9L688.0,480.0L683.1,474.7L683.7,471.2L685.2,471.1L685.4,469.3Z"}, {"n": "山东省", "d": "M658.1,372.8L659.2,368.1L664.2,367.7L664.3,366.6L668.6,371.4L670.0,376.6L673.1,373.8L675.6,376.0L677.8,374.5L679.5,375.0L679.4,372.6L681.8,372.1L683.8,372.5L683.7,374.1L685.3,374.6L684.5,375.7L685.2,377.6L688.2,376.9L689.4,372.5L694.3,371.3L693.3,370.8L695.4,365.7L701.3,363.9L703.1,364.7L707.4,355.3L711.4,354.4L711.4,352.2L712.7,353.0L713.5,350.1L717.1,348.3L714.2,345.9L715.2,344.0L717.9,344.1L716.8,346.9L723.2,345.4L722.9,340.6L724.9,339.2L725.6,341.0L727.0,339.2L727.2,337.7L725.2,336.4L727.9,337.2L733.5,334.9L736.0,332.5L734.8,333.3L737.3,334.4L737.0,333.0L742.6,330.1L743.1,331.7L744.6,330.5L745.1,332.3L747.7,332.5L749.0,330.9L750.5,331.2L751.3,328.7L749.5,328.7L749.8,327.0L751.9,325.8L751.1,323.9L753.0,321.7L745.0,321.3L744.8,319.1L736.1,321.2L733.4,317.9L730.8,318.6L729.5,316.0L723.5,314.0L715.9,316.6L716.2,319.1L710.2,322.4L710.9,324.5L708.6,326.9L702.4,327.2L700.6,324.2L698.3,324.7L696.6,319.7L697.9,317.5L701.4,317.2L701.9,313.4L699.9,314.3L696.1,308.4L691.9,308.4L690.8,309.9L690.1,308.9L682.8,307.2L680.9,305.4L678.1,309.6L675.9,310.1L674.1,313.6L664.6,313.7L659.0,320.7L657.5,318.7L655.9,320.5L656.8,321.9L656.0,322.7L652.1,323.2L647.8,332.9L644.7,333.8L642.8,336.2L641.6,338.6L643.0,342.1L644.4,342.7L644.8,345.4L642.5,351.5L654.0,345.7L653.2,348.3L651.2,348.5L647.9,352.3L644.8,353.1L642.8,357.1L638.1,359.2L634.8,365.2L636.4,366.7L639.4,366.1L640.8,366.9L641.3,369.0L643.9,369.7L644.4,372.8L645.8,374.1L652.4,373.2L656.2,374.4L658.1,372.8Z"}, {"n": "河南省", "d": "M603.3,414.8L607.9,413.5L609.8,414.4L610.7,413.4L613.9,416.4L618.5,413.8L619.2,418.0L618.4,419.8L620.3,424.2L621.9,424.1L622.3,426.0L625.4,424.1L626.9,425.9L631.3,425.7L630.9,429.4L632.1,429.0L635.0,431.3L638.9,430.4L640.0,428.6L642.0,432.7L643.1,432.3L644.9,427.4L647.6,425.4L650.8,425.5L651.6,418.3L650.2,412.1L651.2,410.9L646.9,413.9L643.7,410.8L640.5,410.5L640.5,405.6L635.7,403.1L636.0,400.6L640.0,401.3L642.1,400.2L642.7,393.7L647.1,392.2L645.9,388.7L647.0,387.0L645.7,386.9L646.6,384.0L648.5,383.1L651.9,384.4L653.6,388.6L654.8,389.9L656.4,389.5L662.2,386.5L660.4,382.3L661.2,379.7L658.1,379.7L654.9,376.1L655.5,374.0L654.0,373.4L645.2,373.8L643.9,369.7L641.3,369.0L640.8,366.9L639.4,366.1L636.4,366.7L634.8,365.2L638.1,359.2L642.8,357.1L644.8,353.1L647.9,352.3L651.2,348.5L653.2,348.3L654.0,345.7L643.0,351.8L642.8,348.9L644.2,347.5L644.5,344.6L642.2,346.1L641.1,344.2L639.4,343.9L636.2,346.8L636.2,345.2L631.3,345.6L627.7,343.1L618.5,341.1L617.3,344.5L618.2,345.4L617.3,345.5L617.4,350.8L616.2,351.1L616.9,354.5L615.7,354.1L615.0,356.4L612.2,357.3L612.1,358.3L610.3,357.9L609.4,360.0L607.4,359.5L607.4,360.7L604.1,362.3L593.4,361.0L593.4,365.1L589.7,365.0L586.1,369.0L579.7,369.7L576.3,371.1L574.9,373.2L568.2,373.5L567.9,375.1L570.1,378.4L569.1,380.1L572.1,381.6L571.3,384.1L572.5,385.7L571.3,386.6L577.6,392.3L577.3,398.3L580.2,400.8L579.8,402.2L581.4,402.8L581.3,405.1L584.6,407.4L586.2,410.4L587.1,409.7L593.5,412.6L594.8,414.4L597.4,415.4L600.7,413.9L603.3,414.8Z"}, {"n": "湖北省", "d": "M578.2,399.8L576.9,398.3L573.0,401.2L571.2,398.4L569.6,399.8L565.8,400.0L556.8,397.9L554.1,400.2L559.4,401.7L559.3,405.1L562.3,405.1L564.9,407.2L565.6,409.7L562.8,411.3L557.0,410.3L554.9,415.8L556.8,419.4L556.3,426.4L558.5,426.9L558.4,429.7L562.0,430.4L561.7,431.1L564.3,432.2L565.5,436.8L564.3,438.1L565.1,440.1L563.7,443.4L560.9,441.6L552.8,449.2L552.0,446.6L549.7,448.6L549.2,446.3L548.1,446.1L544.6,449.1L542.8,447.3L541.0,449.5L538.9,449.1L538.5,451.2L541.2,453.5L540.2,460.3L538.1,461.1L540.1,463.5L541.5,460.7L542.4,460.8L542.9,463.9L546.0,465.4L546.3,470.6L548.4,469.1L549.6,473.5L551.6,474.3L551.4,472.5L552.8,471.3L554.0,466.8L555.2,465.0L558.3,465.2L559.2,462.6L564.2,462.0L568.1,464.9L570.9,463.4L572.1,462.3L570.0,459.8L570.9,458.4L570.0,457.1L573.2,457.5L573.7,456.1L575.3,455.8L576.4,457.0L581.1,457.4L583.4,459.8L589.7,460.0L593.6,462.9L593.5,464.0L596.2,464.4L596.9,467.0L599.1,464.9L602.9,465.5L606.0,462.0L606.7,464.0L607.9,462.3L606.2,465.4L606.8,467.9L608.4,466.9L608.7,468.5L609.7,468.3L616.1,460.9L615.7,464.1L617.5,464.0L618.6,465.9L617.0,466.9L618.8,468.3L616.6,471.9L617.9,472.4L617.9,475.1L619.7,474.6L621.0,476.0L623.4,472.8L626.3,472.2L627.1,469.8L630.3,470.6L635.9,469.2L636.7,468.0L635.4,467.8L637.5,466.0L639.8,467.2L639.2,464.0L641.8,465.2L645.2,461.1L647.5,460.9L651.1,463.2L654.5,461.5L653.5,454.4L651.0,452.4L651.2,448.6L648.9,445.5L650.5,442.3L653.6,440.6L650.5,437.0L649.2,437.7L647.3,435.9L646.3,437.1L643.1,432.3L641.3,432.5L640.0,428.6L638.9,430.4L635.0,431.3L632.1,429.0L630.9,429.4L631.3,425.7L626.9,425.9L625.4,424.1L622.3,426.0L621.9,424.1L620.3,424.2L618.9,421.5L618.5,413.8L613.9,416.4L610.7,413.4L609.8,414.4L607.9,413.5L603.5,414.8L600.7,413.9L597.4,415.4L587.1,409.7L586.2,410.4L584.6,407.4L581.3,405.1L580.2,400.8L578.2,399.8Z"}, {"n": "湖南省", "d": "M592.9,554.9L595.0,552.7L594.3,550.8L595.3,546.8L602.4,547.7L604.2,552.1L605.6,552.1L607.4,551.5L607.0,547.5L608.0,546.5L605.5,545.6L605.3,543.9L606.4,544.7L611.2,540.7L616.3,544.5L619.7,544.1L621.7,542.0L622.2,539.1L621.2,537.3L622.9,533.7L622.6,531.5L626.1,529.0L625.2,527.8L621.9,529.0L624.1,521.3L620.4,519.5L620.0,516.9L621.4,514.3L619.1,511.6L620.6,506.3L616.7,507.0L616.2,503.3L618.9,498.7L618.8,496.2L622.9,494.4L622.4,492.0L626.3,489.1L625.1,487.0L625.8,486.0L623.8,484.7L624.8,479.7L622.1,477.7L621.6,475.7L619.7,474.6L617.9,475.1L617.9,472.4L616.6,471.9L618.8,468.3L617.0,466.9L618.6,465.9L617.5,464.0L615.7,464.1L616.1,460.9L608.7,468.5L608.4,466.9L606.8,467.9L606.2,465.4L607.9,462.3L606.7,464.0L605.4,462.1L602.9,465.5L599.1,464.9L596.9,467.0L596.2,464.4L593.5,464.0L593.6,462.9L589.7,460.0L583.4,459.8L581.1,457.4L573.7,456.1L573.2,457.5L570.0,457.1L570.9,458.4L570.0,459.8L572.1,462.3L570.9,463.4L568.1,464.9L564.2,462.0L560.5,462.3L558.8,463.1L558.3,465.2L555.2,465.0L554.0,466.8L552.8,471.3L551.4,472.5L551.1,475.0L552.3,475.8L551.1,480.7L552.0,481.2L550.4,483.3L552.3,484.3L551.5,488.7L553.3,490.0L552.0,494.3L553.2,494.3L552.0,495.8L553.0,500.1L554.6,500.8L554.4,502.9L552.0,505.6L549.6,505.1L549.1,507.2L544.4,511.8L546.6,513.0L548.0,511.4L549.4,511.1L549.0,512.1L550.0,512.1L551.1,510.6L554.6,510.9L555.8,514.3L554.0,515.3L555.1,515.6L555.4,518.1L556.5,517.8L551.8,518.9L553.6,522.0L551.6,525.7L552.8,526.9L554.5,526.0L555.2,529.4L554.3,530.7L555.2,531.8L557.0,530.9L558.5,531.9L557.8,534.0L559.7,534.0L559.2,531.8L562.1,528.2L564.0,528.7L563.5,530.8L565.2,530.6L566.4,532.5L571.7,525.6L575.0,527.1L576.6,526.5L577.1,524.7L581.7,526.8L580.3,532.6L581.3,534.3L583.1,533.5L584.8,534.4L582.1,536.9L582.4,540.6L579.2,546.2L577.5,547.2L577.0,550.6L577.6,551.6L579.0,551.2L579.0,549.5L581.6,547.4L584.5,549.8L584.3,556.3L586.1,556.7L588.1,554.0L592.9,554.9Z"}, {"n": "广东省", "d": "M615.9,601.5L617.5,597.3L616.1,597.8L618.6,595.5L617.7,592.0L618.5,591.8L620.9,597.2L628.2,594.3L630.1,597.3L631.9,595.9L630.9,594.6L631.6,593.6L630.2,593.3L633.1,590.9L633.7,594.7L635.5,594.5L635.8,595.4L638.6,590.9L640.4,591.1L640.4,590.3L642.6,591.1L643.2,592.8L646.1,593.4L646.6,591.5L645.6,591.5L647.3,589.4L649.9,591.8L657.0,587.9L660.1,588.2L661.0,584.5L664.6,583.3L664.2,581.2L665.8,577.7L670.4,576.6L666.8,570.0L666.5,566.2L667.5,565.3L663.9,558.5L664.7,556.5L660.5,557.4L658.1,553.8L658.4,552.4L656.2,554.0L655.4,552.4L653.5,552.9L650.9,551.3L648.8,554.8L650.2,558.2L647.8,558.5L643.7,554.0L639.1,556.3L636.1,556.4L635.5,558.2L633.4,557.4L633.1,558.9L632.5,557.8L628.9,559.6L625.0,555.9L627.5,554.8L628.4,551.1L630.9,548.7L633.5,547.9L632.8,547.0L633.6,545.1L630.6,542.5L628.2,544.3L623.1,545.5L622.6,542.0L620.8,542.1L619.7,544.1L616.3,544.5L610.9,540.8L606.4,544.7L605.3,543.9L605.5,545.6L608.0,546.5L607.0,547.5L607.4,551.5L605.6,552.1L604.2,552.1L602.4,547.7L595.3,546.8L594.3,550.8L595.0,552.7L591.6,555.9L593.4,562.3L590.7,564.4L591.6,568.8L589.7,572.1L587.3,571.6L586.7,575.2L584.8,575.4L583.5,578.3L582.8,581.7L584.0,586.3L582.9,589.0L580.8,591.6L578.4,591.9L578.3,593.4L573.7,595.1L573.6,596.8L572.8,596.6L574.3,600.2L572.2,601.3L572.7,602.2L570.9,601.8L570.1,602.7L567.7,601.8L568.4,607.3L562.5,607.5L561.2,611.5L558.6,612.4L559.3,615.4L561.1,615.8L558.9,617.4L557.3,625.1L558.7,630.7L560.8,633.4L561.4,638.3L567.7,637.4L570.6,634.4L568.4,627.1L565.3,625.7L565.6,622.8L566.1,623.5L568.8,620.2L571.9,619.8L574.0,617.0L578.0,615.7L581.7,614.8L581.8,616.1L584.2,614.3L587.3,614.3L588.6,612.5L589.7,613.5L592.1,612.7L592.9,612.1L591.8,610.7L594.5,609.2L596.1,610.8L597.8,610.7L599.2,609.0L602.2,609.8L604.4,606.8L606.4,608.3L608.8,603.0L611.5,607.7L616.0,604.0L615.9,601.5ZM667.9,578.9L666.7,578.9L669.6,579.6L669.4,578.1L667.9,578.9ZM605.3,610.1L603.1,611.3L604.2,611.4L604.1,613.4L605.3,610.1ZM600.5,613.0L602.5,611.9L602.5,610.6L600.5,613.0ZM626.0,605.1L627.2,604.6L626.0,605.1ZM569.0,620.6L570.7,622.2L572.0,619.9L569.0,620.6ZM570.3,622.3L567.1,622.1L565.5,624.9L568.6,623.9L570.5,625.2L570.3,622.3ZM664.0,628.0L665.8,629.6L663.7,631.1L665.4,631.3L666.4,628.8L664.0,628.0ZM572.2,624.9L571.3,624.7L570.9,626.3L572.2,624.9ZM651.6,622.0L653.5,623.0L652.9,621.5L651.6,622.0Z"}, {"n": "广西壮族自治区", "d": "M554.7,531.2L552.6,536.7L550.6,536.5L550.6,535.7L549.7,536.5L548.9,535.3L545.9,537.0L548.7,536.9L548.0,538.6L548.8,540.0L547.9,540.7L544.7,540.5L544.3,538.6L542.8,538.7L541.6,541.1L541.9,544.5L537.7,540.3L536.3,542.2L534.9,542.0L534.2,546.3L528.9,547.9L528.9,545.9L528.0,546.6L527.4,544.3L524.6,546.2L523.8,542.9L522.3,542.8L520.6,539.0L517.0,542.1L517.1,545.9L504.7,551.0L505.1,554.6L502.9,556.9L501.6,555.2L499.9,555.6L495.0,553.7L493.9,551.4L491.5,551.5L490.7,550.2L488.7,551.7L488.0,554.1L483.4,557.2L480.4,555.1L479.8,556.5L481.1,560.7L483.1,562.7L484.0,560.1L489.1,560.9L491.4,567.4L492.3,566.4L494.9,568.2L496.4,566.0L497.2,568.0L500.9,567.8L501.3,566.3L503.2,566.9L505.4,570.8L504.6,576.5L502.5,578.7L500.3,577.3L497.1,579.5L498.0,580.9L495.4,582.6L496.1,585.7L498.4,585.8L500.7,588.5L504.8,587.2L508.0,589.6L510.4,587.9L515.1,590.6L513.2,594.8L511.7,594.3L510.9,597.0L510.9,599.0L512.4,599.3L512.8,600.6L513.0,606.1L513.6,605.2L517.5,606.3L518.4,606.9L517.8,608.7L521.1,610.8L522.2,610.3L523.3,612.8L524.7,611.6L525.7,613.0L530.5,611.8L531.9,613.9L534.1,614.4L536.1,612.7L536.0,614.7L539.9,613.6L541.9,611.2L543.7,612.7L549.6,613.3L548.1,615.3L549.6,616.6L555.4,615.7L556.7,613.5L559.3,615.4L558.6,612.4L561.2,611.5L561.7,608.2L568.4,607.3L567.7,601.8L570.1,602.7L570.9,601.8L572.7,602.2L572.2,601.3L574.3,600.2L572.8,596.6L573.6,596.8L573.7,595.1L578.3,593.4L578.4,591.9L580.8,591.6L582.9,589.0L584.0,586.3L582.8,581.7L583.5,578.3L584.8,575.4L586.7,575.2L587.3,571.6L589.7,572.1L591.6,568.8L590.6,565.3L593.4,562.3L591.4,557.0L592.9,554.9L588.1,554.0L586.1,556.7L584.3,556.3L584.5,549.8L581.6,547.4L579.0,549.5L579.0,551.2L577.6,551.6L577.0,550.6L577.5,547.2L579.2,546.2L582.4,540.6L582.1,536.9L584.8,534.4L583.1,533.5L581.3,534.3L580.3,532.6L581.7,526.8L577.1,524.7L576.6,526.5L575.0,527.1L571.7,525.6L566.4,532.5L565.2,530.6L563.5,530.8L564.0,528.7L562.1,528.2L559.2,531.8L559.2,534.2L557.8,534.0L558.5,531.9L557.0,530.9L554.7,531.2Z"}, {"n": "海南省", "d": "M564.1,641.7L562.5,642.5L557.4,641.9L555.0,644.5L552.0,643.7L549.7,647.6L542.2,654.1L541.4,658.0L542.2,670.0L545.7,671.3L546.7,673.2L549.1,673.0L556.3,676.3L558.7,675.4L559.3,672.7L563.6,672.0L566.2,667.7L570.0,667.0L572.7,655.3L576.3,650.4L578.4,649.3L578.2,646.5L577.0,641.8L574.6,641.5L572.8,639.1L570.4,640.8L567.3,640.2L564.1,641.7ZM620.0,657.6L621.3,656.4L619.6,656.5L620.0,657.6Z"}, {"n": "重庆市", "d": "M508.1,485.3L510.1,484.9L509.6,479.6L512.3,483.0L511.0,486.0L513.1,486.7L513.9,483.8L515.5,483.5L514.9,481.0L516.3,480.1L517.3,480.7L517.7,478.7L520.6,479.0L521.2,480.9L523.3,479.3L524.1,477.6L523.0,476.4L523.5,473.2L526.1,472.5L526.3,473.8L528.0,474.0L528.7,472.9L530.5,477.3L533.6,475.0L537.1,475.1L538.3,480.2L537.5,482.5L542.0,483.5L541.2,488.6L542.5,488.8L542.1,486.6L543.1,485.7L544.2,487.1L543.6,490.8L548.8,491.6L549.8,487.3L552.3,484.3L550.4,483.3L551.9,481.7L551.0,478.7L552.3,475.8L549.6,473.5L548.4,469.1L546.3,470.6L546.0,465.4L542.9,463.9L542.4,460.8L541.5,460.7L540.1,463.5L538.1,461.1L540.2,460.3L541.2,453.5L538.5,451.2L538.9,449.1L541.0,449.5L542.8,447.3L544.6,449.1L548.1,446.1L549.2,446.3L549.7,448.6L552.0,446.6L552.8,449.2L560.9,441.6L563.7,443.4L565.1,440.1L564.3,438.1L565.5,436.8L564.3,432.2L561.7,431.1L562.0,430.4L558.4,429.7L558.5,426.9L551.7,426.6L551.6,425.1L548.8,422.7L540.1,417.7L538.5,417.8L539.3,419.7L537.7,420.1L537.8,421.9L536.4,422.0L540.5,425.8L540.7,427.5L537.7,430.3L535.4,430.7L535.3,433.6L533.1,435.1L533.4,438.8L531.6,440.0L532.4,441.4L530.3,443.6L528.6,441.9L527.2,443.0L524.7,442.7L523.9,444.5L525.3,446.3L518.3,457.4L517.2,456.6L516.2,457.7L513.5,457.7L510.9,452.4L506.0,454.7L504.5,452.2L499.4,450.3L498.3,453.5L496.9,453.1L497.4,454.3L495.5,455.3L498.8,457.8L498.6,460.2L493.8,463.9L492.1,466.8L494.1,469.2L493.8,470.8L497.9,471.3L499.5,477.7L502.5,477.0L503.2,478.3L505.6,478.3L508.1,485.3Z"}, {"n": "四川省", "d": "M430.0,509.7L429.5,512.9L433.0,515.5L433.3,518.5L435.2,517.6L433.4,520.9L437.1,524.6L437.0,527.6L438.6,527.7L440.0,530.9L441.4,529.8L444.1,530.5L446.2,527.9L451.1,525.1L452.1,526.1L451.5,527.1L453.1,527.9L455.7,525.1L457.5,524.9L458.3,521.5L455.9,515.0L455.8,507.9L456.6,505.9L457.3,506.6L459.6,505.6L464.8,498.7L465.8,495.4L464.0,494.1L466.1,490.7L467.2,490.2L468.0,491.3L470.7,489.1L469.2,485.3L470.3,482.7L471.8,483.9L476.3,482.8L478.9,483.4L476.4,485.1L476.7,488.6L479.4,490.5L478.5,491.2L479.2,492.9L477.1,494.0L481.1,497.9L485.8,496.5L488.4,493.2L491.6,495.0L491.0,496.9L492.1,500.4L495.1,499.2L496.9,501.1L507.1,498.5L507.4,495.8L505.6,492.5L500.9,492.8L499.9,489.3L498.5,490.0L497.1,489.0L496.9,485.4L498.7,483.6L500.8,484.0L502.0,481.0L508.2,486.1L505.6,478.3L503.2,478.3L502.5,477.0L499.5,477.7L497.9,471.3L494.4,471.3L494.1,469.2L492.5,468.4L491.9,466.1L498.6,460.2L498.8,457.8L495.5,455.3L497.4,454.3L496.9,453.1L498.3,453.5L499.9,450.1L505.0,452.6L506.0,454.7L510.9,452.4L513.5,457.7L516.2,457.7L517.1,456.5L518.4,457.4L525.3,446.3L523.9,444.5L524.7,442.7L527.2,443.0L528.6,441.9L530.3,443.6L532.4,441.4L531.6,440.0L533.4,438.8L533.1,435.1L535.3,433.6L535.4,430.7L537.7,430.3L540.7,427.5L540.5,425.8L536.4,422.0L538.1,421.6L537.7,420.1L539.3,419.7L538.1,418.2L539.7,418.0L540.1,416.8L536.1,416.3L532.2,418.7L527.7,414.1L524.3,413.7L524.0,411.6L521.5,413.9L520.7,413.5L518.7,411.4L518.5,408.3L513.5,407.8L508.8,410.0L504.3,408.1L503.2,405.4L496.4,408.5L494.5,404.2L493.2,405.2L494.2,407.9L490.3,410.0L487.9,409.4L485.7,410.3L484.8,409.2L482.1,409.2L476.9,406.0L476.8,404.0L478.9,402.8L477.6,402.3L477.1,397.4L478.8,396.9L475.8,395.5L475.2,391.9L473.2,390.3L465.3,390.5L465.3,388.1L462.8,389.3L460.0,388.1L459.3,383.9L460.2,383.1L456.2,378.8L451.5,381.8L452.2,383.1L449.1,383.0L448.4,385.1L444.5,385.2L447.4,389.1L446.8,389.7L447.6,389.6L447.7,391.8L449.7,393.0L449.4,394.7L445.4,396.8L445.5,398.8L444.3,397.7L443.8,399.2L439.9,400.8L439.0,398.0L441.7,394.8L440.2,391.9L437.5,395.9L438.5,397.8L437.0,401.1L434.8,398.8L433.5,398.8L433.2,400.1L432.0,398.1L429.4,398.9L430.3,402.2L429.4,404.6L431.1,406.2L429.9,409.2L426.5,410.3L422.9,408.9L422.2,411.7L418.8,407.9L418.2,408.5L418.5,407.4L416.4,407.7L415.6,410.2L414.1,409.6L414.3,406.0L410.7,402.1L408.3,407.9L403.1,404.8L401.5,405.2L400.4,402.3L395.4,400.2L393.9,397.9L392.4,391.0L388.6,387.0L388.5,383.0L382.9,382.3L381.0,380.7L377.5,382.2L378.0,383.9L376.9,386.0L373.4,386.6L373.1,387.9L373.7,391.8L375.4,392.3L375.8,394.4L378.8,395.4L374.8,399.9L375.4,403.2L372.7,404.9L374.7,409.3L385.8,415.1L385.8,417.0L389.0,421.2L388.7,424.4L395.8,432.9L394.1,435.2L392.2,433.5L391.5,436.2L394.6,439.8L394.5,442.0L396.9,444.1L396.1,445.3L398.5,459.4L397.4,464.1L399.2,472.1L400.0,487.1L403.1,491.6L403.5,484.9L408.3,479.4L408.8,482.1L412.3,485.2L413.4,488.2L415.1,489.0L414.8,491.1L412.8,492.3L415.1,496.7L417.1,497.5L417.2,500.0L419.1,497.4L420.7,498.5L422.7,496.4L428.1,509.3L430.0,509.7Z"}, {"n": "贵州省", "d": "M551.6,485.9L549.8,487.3L548.8,491.6L544.1,491.0L544.2,487.1L543.1,485.7L542.1,486.6L542.5,488.8L541.2,488.6L542.0,483.5L537.5,482.5L538.3,480.2L537.1,475.1L533.6,475.0L530.5,477.3L528.7,472.9L528.0,474.0L526.3,473.8L526.1,472.5L524.1,472.8L523.0,474.9L524.1,477.6L523.3,479.3L521.2,480.9L520.6,479.0L517.7,478.7L517.3,480.7L516.3,480.1L514.9,481.0L515.5,483.5L513.9,483.8L513.1,486.7L511.0,486.0L512.3,483.0L509.6,479.6L510.1,484.9L508.6,484.5L508.2,486.1L502.0,481.0L500.8,484.0L498.7,483.6L496.9,485.4L497.1,489.0L498.5,490.0L499.9,489.3L500.9,492.8L504.7,492.0L506.5,493.7L507.6,497.6L506.1,499.2L496.9,501.1L495.1,499.2L492.8,499.6L490.2,506.6L488.5,505.7L485.6,508.0L484.9,506.9L480.6,507.3L478.0,504.8L475.1,508.5L471.5,505.2L470.5,508.2L466.5,512.2L466.8,513.2L468.1,512.5L469.1,514.3L468.1,517.1L469.0,521.0L470.5,522.3L473.5,522.3L474.3,520.0L477.8,520.3L478.9,518.7L482.8,524.8L480.6,527.1L477.2,538.2L478.9,539.6L479.0,541.5L480.9,540.5L480.6,542.8L482.1,544.7L484.9,545.8L484.8,547.0L483.8,546.2L481.8,549.0L483.2,550.2L480.4,555.1L483.4,557.2L488.0,554.1L488.7,551.7L490.7,550.2L491.5,551.5L493.9,551.4L495.0,553.7L499.9,555.6L501.6,555.2L502.9,556.9L505.1,554.6L504.7,551.0L517.1,545.9L517.0,542.1L520.6,539.0L522.3,542.8L523.8,542.9L524.6,546.2L527.4,544.3L528.0,546.6L528.9,545.9L528.9,547.9L530.1,548.0L534.2,546.3L534.9,542.0L536.3,542.2L537.1,540.5L541.9,544.5L541.6,541.1L542.8,538.7L544.3,538.6L544.7,540.5L547.9,540.7L548.8,540.0L548.0,538.6L548.7,536.9L545.9,537.0L548.9,535.3L549.7,536.5L550.6,535.7L550.6,536.5L552.6,536.7L555.2,529.4L554.5,526.0L552.8,526.9L551.6,525.7L553.6,522.0L551.8,518.9L554.8,517.8L554.0,515.3L555.8,514.3L555.3,512.3L553.7,510.5L551.1,510.6L550.0,512.1L549.0,512.1L549.4,511.1L548.0,511.4L546.6,513.0L544.4,511.8L549.1,507.2L549.6,505.1L552.0,505.6L554.4,502.9L554.6,500.8L552.5,499.0L552.0,495.8L553.2,494.3L552.0,494.3L553.3,490.0L551.6,489.2L551.6,485.9ZM554.6,516.5L555.3,518.0L554.8,515.3L554.6,516.5Z"}, {"n": "云南省", "d": "M492.1,500.4L491.0,496.9L491.6,495.0L488.4,493.2L485.8,496.5L481.1,497.9L480.1,497.2L477.1,494.0L479.2,492.9L479.2,490.0L477.2,489.3L476.3,487.5L476.4,485.1L478.9,483.4L476.3,482.8L471.8,483.9L470.3,482.7L469.2,485.3L470.7,489.1L468.0,491.3L467.2,490.2L466.1,490.7L464.0,494.1L465.8,495.4L464.8,498.7L459.6,505.6L457.3,506.6L456.6,505.9L455.8,507.9L455.9,515.0L458.3,521.5L457.1,525.5L455.7,525.1L453.1,527.9L451.5,527.1L452.1,526.1L451.1,525.1L446.2,527.9L444.1,530.5L441.4,529.8L440.0,530.9L439.6,528.9L436.3,526.6L437.1,524.6L433.4,520.9L435.2,517.6L433.3,518.5L433.0,515.5L429.5,512.9L430.0,509.7L428.1,509.3L422.7,496.4L420.7,498.5L419.1,497.4L417.2,500.0L417.1,497.5L415.1,496.7L412.8,492.3L414.8,491.1L415.1,489.0L413.4,488.2L412.3,485.2L408.8,482.1L408.3,479.4L403.5,484.9L403.1,491.6L400.0,487.1L399.2,472.5L396.9,473.5L397.7,475.9L396.3,478.6L397.1,479.6L395.3,480.3L394.3,476.6L391.9,477.3L392.8,481.3L391.4,482.7L393.6,488.5L393.2,490.7L388.3,492.8L387.0,487.9L385.6,488.4L386.5,490.5L385.0,491.2L384.5,495.1L387.3,503.8L388.9,503.3L389.2,501.1L393.1,503.2L394.2,520.3L392.6,527.3L393.3,529.4L391.1,529.6L393.1,534.4L392.1,535.5L390.4,534.7L387.2,540.2L385.1,538.7L384.6,543.1L381.6,546.2L380.1,545.2L378.3,548.7L379.5,553.0L375.7,555.0L375.5,560.4L377.5,560.2L378.8,565.5L375.4,569.9L377.2,571.5L383.9,567.0L390.7,566.2L391.4,567.1L395.6,565.8L395.9,566.7L392.6,569.3L392.5,572.2L394.3,572.6L395.7,575.6L394.6,577.0L396.2,579.1L395.8,583.1L398.4,583.9L399.1,585.4L402.7,584.6L405.4,585.8L406.0,588.3L404.2,588.2L404.4,589.8L402.2,591.8L403.2,596.3L401.3,598.1L399.8,602.4L412.1,604.4L411.7,608.7L412.4,610.8L415.0,611.6L414.1,613.0L415.0,614.9L419.1,614.0L421.2,615.4L429.4,609.6L429.7,613.5L430.9,614.6L429.6,616.2L431.2,618.2L430.8,619.4L431.9,620.5L435.5,619.1L436.6,620.6L439.0,621.0L440.0,619.1L438.5,617.6L438.8,613.0L439.9,612.4L438.7,610.3L439.1,608.4L436.6,606.0L435.7,601.0L436.9,600.2L437.6,596.6L439.1,596.0L441.0,598.3L441.1,597.3L443.2,596.9L444.7,598.0L446.6,597.6L448.3,592.9L450.2,591.1L458.0,597.2L461.7,592.9L462.3,590.5L464.1,591.5L465.4,594.5L467.1,590.7L472.0,596.1L474.3,590.5L476.4,589.9L476.6,591.8L478.1,592.7L481.4,589.8L483.6,590.2L485.2,588.3L484.6,584.9L485.7,583.9L491.1,582.1L492.4,579.8L495.6,583.6L496.4,581.2L498.0,580.9L497.1,579.5L500.3,577.3L502.5,578.7L504.6,576.5L505.4,570.8L502.5,566.3L499.5,568.1L499.0,567.2L497.2,568.0L496.4,566.0L494.9,568.2L492.3,566.4L491.4,567.4L489.1,560.9L484.0,560.1L483.1,562.7L481.1,560.7L479.8,556.5L483.2,550.2L481.8,549.0L483.8,546.2L484.8,547.0L484.9,545.8L482.1,544.7L480.6,542.8L480.9,540.5L479.0,541.5L478.9,539.6L477.2,538.2L482.5,523.8L478.9,518.7L477.8,520.3L474.3,520.0L473.5,522.3L469.8,522.0L468.1,517.1L469.1,514.3L468.1,512.5L466.8,513.2L466.5,512.2L470.5,508.2L471.5,505.2L475.1,508.5L478.0,504.8L481.7,507.7L484.9,506.9L485.6,508.0L488.5,505.7L490.2,506.6L492.1,500.4Z"}, {"n": "西藏自治区", "d": "M258.2,346.0L246.4,341.1L244.0,342.4L239.6,338.9L226.1,341.5L223.9,339.9L219.7,342.3L213.7,342.4L206.7,344.6L205.3,345.3L203.3,350.7L197.9,352.3L196.7,354.2L193.1,353.3L191.6,351.6L188.3,352.3L179.2,356.0L179.3,357.5L174.9,359.5L172.6,358.4L166.8,360.0L159.4,358.8L157.5,357.2L157.0,353.9L154.4,353.5L153.5,354.4L149.5,353.0L147.5,354.2L147.4,355.9L143.0,357.8L143.0,360.2L137.8,361.8L135.2,361.8L133.0,359.6L130.8,360.3L129.0,358.7L127.0,360.4L122.8,359.9L119.0,357.9L116.5,360.7L117.9,362.3L116.4,362.4L113.0,365.5L113.0,368.0L111.4,368.9L109.5,375.7L98.1,376.8L96.4,381.7L92.4,383.0L94.2,389.5L92.8,390.9L95.2,395.2L99.8,399.6L102.1,410.4L99.0,414.6L97.1,415.3L94.2,412.5L93.6,408.4L88.4,411.6L90.1,415.9L89.0,417.5L89.5,419.0L93.9,422.3L92.3,424.7L95.2,428.5L93.6,430.0L93.8,433.2L95.5,434.0L99.0,439.9L102.5,440.3L103.6,438.4L106.5,441.1L107.5,440.1L111.2,442.8L113.2,447.1L122.0,449.7L128.0,453.6L129.5,457.9L131.3,457.9L131.5,455.3L133.4,454.5L133.8,450.4L135.8,451.4L137.0,449.9L142.4,452.2L144.1,451.8L145.2,456.9L150.9,459.0L155.0,463.9L156.7,463.6L161.5,466.1L166.4,473.4L171.2,470.6L174.3,471.3L175.5,472.1L176.0,478.6L178.6,479.2L179.7,481.4L181.8,481.5L185.4,484.5L189.4,482.5L190.4,483.5L189.2,488.6L193.2,489.9L195.3,488.9L196.5,490.3L198.3,488.1L202.5,496.7L204.4,496.4L203.8,493.3L205.4,491.9L206.0,495.4L208.7,496.7L210.2,495.8L211.0,493.1L213.0,493.1L220.9,498.4L226.2,497.5L228.4,498.6L229.9,496.3L234.2,497.4L234.9,495.7L238.5,495.4L242.2,492.9L244.0,493.7L245.8,497.8L244.2,504.8L247.3,509.5L250.2,506.5L248.9,504.7L251.1,498.7L255.2,493.4L259.3,490.5L263.0,492.4L264.4,491.4L267.0,492.1L268.3,493.8L271.4,494.6L273.0,493.6L276.9,495.8L277.9,497.6L279.2,497.8L279.9,495.5L281.3,495.5L282.1,493.9L284.5,494.9L286.7,497.0L285.7,498.3L287.1,499.3L286.3,503.4L288.3,504.8L292.7,504.6L293.5,506.2L294.4,508.3L292.9,511.4L294.1,516.0L302.2,514.2L309.2,515.6L319.8,512.9L320.2,510.3L326.7,502.7L330.4,502.4L335.8,499.7L341.8,496.1L343.5,492.3L350.0,489.5L352.3,491.3L356.6,490.8L357.0,492.4L358.9,492.0L369.0,499.7L371.3,497.0L373.3,497.1L373.7,494.7L372.1,493.6L372.7,490.6L375.3,488.9L376.0,485.0L377.8,485.4L379.5,488.9L381.1,488.3L384.6,492.3L386.5,490.5L385.6,488.4L387.0,487.9L388.3,492.8L393.2,490.7L393.6,488.5L391.4,482.7L392.8,481.3L391.9,477.3L394.3,476.6L395.3,480.3L397.1,479.6L396.3,478.6L397.7,475.9L396.9,473.5L399.2,472.5L397.4,464.1L398.5,459.4L396.1,445.3L396.9,444.1L394.5,442.0L394.6,439.8L391.5,436.2L392.2,433.5L394.1,435.2L395.8,432.9L388.7,424.4L389.0,421.2L385.8,417.0L385.8,415.1L379.4,411.8L372.9,411.0L373.9,415.4L372.0,415.9L372.1,420.0L367.6,420.1L365.5,422.0L363.3,421.1L365.1,426.5L364.2,427.3L359.5,425.6L358.3,422.8L355.3,423.1L356.3,426.9L354.8,428.7L352.3,424.7L351.0,424.7L349.9,427.2L347.0,425.4L345.2,426.0L342.9,422.1L344.3,421.2L344.1,418.5L342.2,418.6L341.1,415.5L338.7,416.2L341.4,415.0L340.8,414.1L336.2,413.7L331.7,409.0L329.5,410.8L328.4,410.4L328.1,411.7L325.5,411.9L324.6,413.4L320.4,412.8L318.3,410.7L315.3,412.6L311.1,409.2L308.5,409.8L307.8,407.8L305.5,408.5L302.8,407.3L302.0,408.1L297.8,407.3L296.3,408.1L295.6,405.4L291.8,406.3L285.5,401.1L284.0,401.7L280.9,400.4L279.7,401.6L276.0,401.4L268.6,398.2L262.7,392.8L262.6,390.3L261.0,389.0L261.6,388.2L257.0,383.6L259.8,381.4L260.5,378.6L259.5,377.3L259.5,373.0L258.4,372.4L260.5,369.6L259.3,367.6L256.2,368.1L256.4,364.2L254.3,362.0L255.5,361.1L255.0,359.5L259.0,357.3L258.0,356.1L259.5,350.6L255.8,350.4L253.9,349.3L253.6,347.5L258.2,346.0Z"}, {"n": "陕西省", "d": "M568.2,373.5L565.9,371.8L566.0,368.4L571.6,354.5L569.2,344.7L570.0,337.0L568.4,335.3L569.2,334.2L568.2,329.0L572.9,324.1L572.2,321.4L573.6,321.1L574.4,319.1L573.5,315.2L570.3,311.8L570.1,307.4L576.1,301.4L577.2,293.1L579.6,291.4L581.2,287.0L578.5,285.2L579.6,281.8L575.5,283.5L573.0,287.5L571.5,287.4L570.4,285.5L568.3,286.9L564.8,284.2L565.8,287.4L561.9,288.7L561.0,287.6L561.3,290.6L558.9,291.5L556.9,295.2L552.6,298.1L553.0,299.4L551.7,299.5L548.3,303.0L546.6,307.1L548.5,310.5L546.5,312.4L544.5,310.1L544.2,316.8L534.5,317.9L532.9,317.4L532.2,314.9L527.8,313.0L526.8,315.1L525.0,315.3L522.2,318.1L523.0,318.5L521.4,323.2L522.5,326.3L521.5,327.5L522.2,331.0L531.1,334.0L533.4,336.9L535.0,337.4L535.8,336.1L535.7,337.1L537.6,337.5L539.4,340.0L540.2,339.0L542.3,340.7L542.8,347.4L540.0,350.1L540.6,355.0L541.9,356.3L541.7,360.1L531.7,361.6L528.7,360.4L527.3,361.7L530.4,366.2L526.0,366.7L525.4,367.8L521.8,367.4L521.3,368.4L516.0,364.4L510.6,364.6L509.8,366.5L511.1,370.4L509.4,371.6L509.6,372.9L507.2,373.9L507.5,375.0L510.2,375.1L513.3,377.8L512.3,380.1L510.4,379.2L511.3,381.8L508.7,386.2L511.2,392.4L510.6,393.5L509.4,393.2L509.2,391.7L505.3,392.9L502.1,391.7L501.0,392.7L499.9,396.0L498.1,395.9L499.5,398.2L502.0,399.2L501.0,400.3L501.3,403.1L497.1,405.2L495.0,404.6L496.0,408.0L503.2,405.4L504.3,408.1L508.8,410.0L513.5,407.8L518.5,408.3L518.7,411.4L521.5,413.9L524.0,411.6L524.3,413.7L527.7,414.1L532.2,418.7L536.1,416.3L537.2,417.1L539.5,416.4L542.7,419.5L548.8,422.7L551.6,425.1L551.7,426.6L556.3,426.4L556.8,419.4L554.9,415.8L557.0,410.3L562.8,411.3L565.6,409.7L564.1,406.0L559.3,405.1L559.4,401.7L554.1,400.2L555.2,398.6L556.8,397.9L567.6,400.0L569.6,399.8L570.6,398.3L573.0,401.2L577.9,396.9L577.6,392.3L571.3,386.6L572.5,385.7L571.3,384.1L572.1,381.6L569.1,380.1L570.1,378.4L567.9,375.1L568.2,373.5Z"}, {"n": "甘肃省", "d": "M510.1,352.6L509.0,353.5L510.0,359.5L507.9,361.8L505.1,358.1L504.2,359.5L503.6,357.6L500.9,358.5L503.2,357.0L501.0,356.1L500.2,357.1L497.9,353.3L498.9,352.8L494.7,352.8L493.9,351.1L493.2,351.6L492.7,347.1L495.2,345.0L492.9,338.6L491.3,337.6L490.5,334.9L492.5,333.0L490.2,331.3L490.0,329.5L486.8,328.6L484.2,324.8L482.1,325.6L482.7,321.9L475.3,321.9L467.8,315.0L463.6,313.5L463.0,309.3L465.5,308.1L463.7,303.5L470.4,299.1L475.4,292.8L475.1,289.6L473.2,287.1L473.8,284.8L470.3,284.1L462.7,286.5L457.6,290.7L449.3,287.9L441.0,290.5L440.0,290.9L443.6,294.6L439.2,298.8L436.5,298.9L432.5,296.7L432.5,295.4L430.5,293.6L430.9,292.2L427.0,293.5L426.9,292.5L425.0,292.1L425.1,285.1L420.0,285.2L420.0,283.7L417.4,283.2L416.3,280.0L409.8,276.7L404.1,276.3L410.1,273.9L415.0,269.0L416.1,261.0L414.1,258.1L407.6,257.0L406.0,258.6L400.1,258.4L399.0,261.7L397.3,259.8L394.4,261.2L394.5,263.0L392.5,259.9L391.0,260.4L391.9,261.7L387.7,263.7L387.5,257.3L382.1,254.0L376.9,247.7L380.2,243.7L370.1,222.7L358.3,224.0L354.1,226.2L352.2,229.3L353.5,229.7L353.1,231.3L355.2,233.4L353.7,234.6L354.6,237.0L353.3,238.5L346.1,241.1L342.0,245.3L339.5,241.5L335.4,243.5L333.8,245.9L330.5,246.5L322.7,253.6L319.6,258.0L318.9,261.9L306.4,263.6L302.1,283.1L297.6,288.2L298.0,291.5L309.2,289.3L310.2,294.0L318.4,294.0L320.8,295.0L318.8,296.1L320.8,297.7L328.1,296.9L330.9,304.5L337.1,303.0L339.3,303.3L341.4,305.4L344.3,305.6L348.1,303.6L353.5,307.8L356.5,308.3L358.2,305.9L362.5,306.7L362.5,302.1L364.2,301.7L364.4,299.8L366.9,300.7L368.3,300.0L366.6,294.3L367.7,289.9L366.9,288.9L372.7,289.5L383.9,296.5L386.1,294.8L386.7,292.1L391.3,293.8L394.8,291.0L399.1,293.4L398.5,294.5L407.4,302.7L414.4,306.7L415.2,306.9L415.0,304.9L412.5,302.4L413.5,301.4L419.0,305.9L426.2,307.7L425.9,310.7L430.5,313.8L432.9,314.8L434.4,313.4L436.5,314.1L439.7,317.3L442.5,316.0L444.5,319.3L444.1,320.5L448.9,323.7L452.1,327.5L449.8,327.9L449.3,329.9L453.3,333.6L451.5,334.7L453.9,337.3L455.2,341.7L458.5,343.8L455.7,346.2L457.0,346.9L456.7,350.9L454.3,350.3L452.8,352.0L454.6,355.8L453.7,357.1L450.0,355.4L449.2,358.1L446.9,358.4L446.7,360.6L448.6,362.9L443.9,366.4L443.5,368.2L441.3,368.5L441.5,373.8L444.8,375.2L446.4,378.0L444.7,379.6L443.5,379.2L441.8,382.5L440.3,381.7L438.3,383.0L435.6,380.7L426.8,377.5L424.8,378.7L424.0,381.3L427.4,386.6L429.8,387.4L430.0,390.8L436.3,390.6L436.8,393.7L440.8,392.3L441.7,394.8L439.0,398.0L440.5,401.1L441.5,399.5L443.8,399.2L444.3,397.7L445.5,398.8L446.4,395.4L449.4,394.7L449.7,393.0L447.7,391.8L447.6,389.6L446.8,389.7L447.4,389.1L444.5,385.2L448.4,385.1L449.1,383.0L452.2,383.1L451.5,381.8L456.2,378.8L460.2,383.1L459.3,383.9L460.0,388.1L462.8,389.3L465.3,388.1L465.3,390.5L473.2,390.3L475.2,391.9L475.8,395.5L478.8,396.9L477.1,397.4L477.6,402.3L478.9,402.8L476.8,404.0L476.9,406.0L482.1,409.2L484.8,409.2L485.7,410.3L487.9,409.4L489.2,410.4L494.2,407.9L493.7,404.4L496.4,405.2L500.4,404.1L502.0,399.2L499.5,398.2L498.1,395.9L499.9,396.0L501.0,392.7L502.1,391.7L505.3,392.9L509.2,391.7L509.4,393.2L510.6,393.5L511.2,392.4L508.7,386.2L511.3,381.8L510.4,379.2L512.3,380.1L513.3,377.8L510.2,375.1L507.5,375.0L507.2,373.9L509.6,372.9L509.4,371.6L511.1,370.4L509.8,366.5L510.6,364.6L516.0,364.4L521.3,368.4L521.8,367.4L525.4,367.8L526.0,366.7L530.1,366.5L527.3,361.7L528.7,360.4L531.7,361.6L535.1,360.5L536.1,361.4L541.2,360.7L541.9,356.3L540.6,355.0L540.0,350.1L542.8,347.4L542.3,340.7L540.2,339.0L539.4,340.0L537.6,337.5L535.7,337.1L535.8,336.1L535.0,337.4L533.4,336.9L531.1,334.0L522.2,331.0L521.5,327.5L520.2,326.7L511.8,326.9L512.1,330.0L510.6,329.6L512.2,334.5L510.2,334.6L509.2,337.5L508.1,337.7L510.4,339.1L510.1,342.9L515.0,343.5L516.9,346.1L516.6,349.0L515.2,349.8L516.0,352.2L513.8,353.5L510.1,352.6Z"}, {"n": "青海省", "d": "M454.9,341.0L453.9,337.3L451.5,334.7L453.3,333.6L449.3,329.9L449.8,327.9L452.1,327.5L451.5,326.1L444.1,320.5L444.5,319.3L442.5,316.0L439.7,317.3L436.5,314.1L434.4,313.4L432.9,314.8L430.5,313.8L425.9,310.7L426.2,307.7L419.0,305.9L413.5,301.4L412.5,302.4L415.0,304.9L415.2,306.9L414.4,306.7L407.4,302.7L398.5,294.5L399.1,293.4L394.8,291.0L391.3,293.8L386.7,292.1L386.1,294.8L383.9,296.5L372.7,289.5L366.9,288.9L367.7,289.9L366.6,294.3L368.3,300.0L366.9,300.7L364.4,299.8L364.2,301.7L362.5,302.1L362.5,306.7L358.2,305.9L356.5,308.3L353.5,307.8L348.1,303.6L344.3,305.6L341.4,305.4L339.3,303.3L337.1,303.0L330.9,304.5L328.1,296.9L320.8,297.7L318.8,296.1L320.8,295.0L318.4,294.0L310.2,294.0L309.2,289.3L300.7,290.5L298.2,292.6L282.0,297.2L272.4,298.6L268.9,301.9L264.2,302.2L265.2,303.7L264.6,304.7L266.7,306.6L270.5,305.1L270.3,315.9L274.2,317.4L276.9,320.6L278.6,320.6L282.1,329.1L280.2,328.9L273.5,332.6L273.6,337.0L278.0,338.0L278.7,346.1L277.2,345.8L275.3,347.5L272.4,345.3L266.1,344.8L262.6,342.6L261.6,346.5L253.8,346.9L253.9,349.3L259.5,350.6L258.0,356.1L259.0,357.3L255.0,359.5L255.5,361.1L254.3,362.0L256.4,364.2L256.2,368.1L259.3,367.6L260.5,369.6L258.4,372.4L259.5,373.0L259.5,377.3L260.5,378.6L259.8,381.4L257.0,383.6L261.6,388.2L261.1,389.3L262.3,389.6L264.1,394.5L273.1,400.5L279.7,401.6L280.9,400.4L284.0,401.7L285.5,401.1L291.8,406.3L295.6,405.4L296.3,408.1L297.8,407.3L302.0,408.1L302.8,407.3L305.5,408.5L307.8,407.8L308.5,409.8L311.1,409.2L315.3,412.6L318.3,410.7L320.4,412.8L324.6,413.4L325.5,411.9L328.1,411.7L328.4,410.4L329.5,410.8L331.7,409.0L336.2,413.7L340.8,414.1L341.4,415.0L338.7,416.2L341.1,415.5L342.2,418.6L344.1,418.5L344.3,421.2L342.9,422.1L345.2,426.0L347.0,425.4L349.9,427.2L351.0,424.7L352.3,424.7L355.6,428.7L356.3,426.9L355.3,423.1L356.3,422.6L358.3,422.8L361.0,426.7L364.2,427.3L365.1,426.5L363.3,421.1L365.5,422.0L367.6,420.1L372.1,420.0L372.0,415.9L373.9,415.4L372.5,411.4L374.2,410.6L375.0,411.6L378.5,411.7L373.9,408.4L372.7,404.9L375.4,403.2L374.8,399.9L378.8,395.4L375.8,394.4L375.4,392.3L373.7,391.8L373.1,387.5L376.9,386.0L378.0,383.9L377.5,382.2L379.7,380.7L388.5,383.0L388.6,387.0L392.4,391.0L393.9,397.9L395.4,400.2L400.4,402.3L401.5,405.2L403.1,404.8L408.3,407.9L410.7,402.1L414.3,406.0L413.8,409.1L415.6,410.2L416.4,407.7L418.5,407.4L418.2,408.5L418.8,407.9L422.2,411.7L422.9,408.9L426.5,410.3L429.9,409.2L431.1,406.2L429.4,404.6L430.3,402.2L429.4,398.9L432.0,398.1L433.2,400.1L433.5,398.8L434.8,398.8L437.0,401.1L438.5,397.8L437.5,395.9L439.2,393.1L436.8,393.7L436.3,390.6L435.0,390.0L433.3,391.1L430.0,390.8L429.8,387.4L427.4,386.6L424.0,381.3L424.8,378.7L426.8,377.5L430.4,378.4L438.5,383.1L440.3,381.7L441.8,382.5L443.5,379.2L444.7,379.6L446.4,378.0L444.8,375.2L441.5,373.8L441.3,368.5L443.5,368.2L443.9,366.4L448.6,362.9L446.7,360.6L446.9,358.4L449.2,358.1L450.0,355.4L453.7,357.1L454.6,355.8L452.8,352.0L454.3,350.3L456.7,350.9L457.0,346.9L455.7,346.2L458.5,343.8L454.9,341.0Z"}, {"n": "宁夏回族自治区", "d": "M521.5,327.5L522.5,326.8L521.4,323.2L523.0,318.5L522.2,318.1L527.4,313.8L523.7,311.9L524.1,311.0L520.4,308.1L516.6,308.5L509.7,305.1L512.2,302.3L513.1,297.7L516.8,293.6L517.0,291.6L515.4,290.6L513.8,285.5L511.5,285.6L510.2,287.5L506.7,287.7L506.8,289.9L504.7,289.7L502.1,294.2L500.3,299.2L500.5,305.5L499.0,308.7L500.1,310.9L498.9,314.6L496.8,315.0L496.5,316.5L492.2,316.4L487.9,318.7L479.0,319.9L476.8,321.5L482.7,321.9L482.1,325.6L484.2,324.8L486.8,328.6L490.0,329.5L490.2,331.3L492.5,333.0L490.5,334.9L491.3,337.6L492.9,338.6L495.2,345.0L492.7,347.1L493.2,351.6L493.9,351.1L494.7,352.8L498.9,352.8L497.9,353.3L500.2,357.1L501.0,356.1L503.7,356.8L504.2,359.5L505.1,358.1L506.1,358.6L507.9,361.8L510.0,359.5L509.0,353.5L511.8,352.5L513.8,353.5L516.4,351.2L515.2,349.8L516.6,349.0L516.5,345.2L512.8,342.7L510.1,342.9L510.4,339.1L508.0,337.1L509.2,337.5L510.2,334.6L512.2,334.5L510.6,329.6L512.1,330.0L511.6,327.0L521.5,327.5ZM503.2,357.2L500.9,358.5L503.2,357.2Z"}, {"n": "新疆维吾尔自治区", "d": "M358.3,224.0L358.0,220.8L350.7,213.8L345.4,200.4L342.4,200.0L343.7,195.1L337.5,195.9L333.3,194.3L331.6,192.3L327.9,191.1L325.7,188.3L315.1,182.7L305.8,181.3L296.1,181.9L293.4,180.6L285.9,180.8L284.2,179.3L283.2,180.1L279.4,178.2L275.7,178.6L274.1,174.2L272.6,173.2L272.6,171.4L273.2,168.7L277.9,163.3L276.0,158.0L278.7,153.5L277.8,153.0L278.3,150.6L276.0,146.1L274.0,145.5L270.9,141.6L268.3,133.5L264.5,132.1L263.5,129.1L258.9,130.0L256.0,126.3L248.7,127.2L246.6,124.8L242.1,123.6L240.3,119.5L232.1,116.4L233.9,113.7L228.6,110.7L231.2,108.9L229.8,105.4L225.3,105.9L224.1,107.2L219.2,105.7L215.8,106.1L213.5,108.7L214.8,111.3L214.2,113.5L211.2,117.0L205.9,119.0L199.4,119.3L196.3,123.4L195.5,126.1L198.0,140.1L195.7,144.3L191.6,144.1L186.8,147.9L183.7,145.2L171.5,145.9L163.1,142.1L157.9,141.4L149.4,164.1L147.6,165.0L146.5,170.7L146.7,172.2L150.7,174.3L150.9,178.4L141.3,177.9L139.3,175.1L126.0,179.8L123.5,179.3L119.9,179.8L117.9,181.4L114.2,181.2L110.8,183.8L112.5,186.0L115.0,185.0L118.5,189.0L118.4,198.2L123.8,209.9L122.8,212.8L124.2,213.3L124.6,215.7L118.2,218.4L121.5,220.9L116.4,222.1L115.0,225.8L116.5,228.1L115.6,229.4L116.9,232.6L115.0,233.7L114.6,236.7L111.4,236.6L109.1,239.3L102.4,240.9L92.9,245.8L92.3,247.2L85.0,248.7L84.4,251.6L80.0,252.9L79.2,255.3L70.0,255.6L67.5,254.4L65.8,255.3L63.9,256.6L60.6,265.6L57.5,267.8L56.7,266.1L52.3,267.1L51.3,268.8L48.1,269.0L48.5,265.4L46.5,262.0L41.1,265.9L35.2,264.6L34.4,266.0L36.1,267.9L33.0,267.8L27.8,272.5L22.9,272.6L20.2,277.3L21.8,281.5L20.5,283.7L16.7,284.0L15.0,285.5L18.6,292.0L20.1,292.4L19.9,294.1L18.6,293.8L18.0,295.2L19.5,299.7L22.7,301.3L23.9,301.0L24.7,298.5L28.8,299.0L35.4,302.1L34.6,307.9L37.6,315.2L35.9,317.1L36.6,319.1L39.4,320.9L39.6,322.8L36.2,325.1L33.4,324.2L30.2,324.9L30.0,328.0L35.2,328.3L35.9,330.5L38.0,329.1L43.7,330.2L44.4,334.5L47.0,333.6L50.6,335.5L53.0,340.2L52.4,341.3L53.4,343.6L51.5,345.3L51.7,346.5L54.0,347.3L54.9,351.0L58.0,351.0L60.9,349.2L61.4,352.0L64.0,354.1L70.4,356.6L77.9,357.9L79.7,356.6L81.2,357.6L84.6,357.1L82.7,359.4L82.8,362.0L86.1,368.3L85.7,371.4L89.0,374.6L93.1,375.0L96.0,378.0L98.1,378.4L97.7,377.2L99.9,376.4L109.5,375.7L111.4,368.9L113.0,368.0L113.0,365.5L116.4,362.4L117.9,362.3L116.5,360.7L119.0,357.9L122.8,359.9L127.0,360.4L129.0,358.7L130.8,360.3L133.0,359.6L135.2,361.8L137.8,361.8L143.0,360.2L143.0,357.8L147.4,355.9L147.5,354.2L149.5,353.0L153.5,354.4L154.4,353.5L157.0,353.9L157.5,357.2L159.4,358.8L166.8,360.0L172.6,358.4L174.9,359.5L179.3,357.5L179.2,356.0L188.3,352.3L191.6,351.6L193.1,353.3L196.7,354.2L197.9,352.3L203.3,350.7L205.3,345.3L213.7,342.4L219.7,342.3L223.0,340.0L226.1,341.5L239.6,338.9L244.0,342.4L246.4,341.1L259.0,346.4L261.6,346.5L263.2,342.7L266.1,344.8L272.4,345.3L275.3,347.5L279.4,345.6L277.9,341.8L278.0,338.0L273.6,337.0L273.5,332.6L280.2,328.9L282.1,329.1L281.7,326.3L280.4,325.6L278.6,320.6L276.9,320.6L274.2,317.4L270.3,315.9L270.5,305.1L266.7,306.6L264.6,304.7L265.2,303.7L264.2,302.2L268.9,301.9L272.4,298.6L282.0,297.2L298.7,292.4L297.6,288.2L302.1,283.1L306.4,263.6L318.9,261.9L319.6,258.0L322.7,253.6L330.5,246.5L333.8,245.9L335.4,243.5L339.5,241.5L342.0,245.3L346.1,241.1L353.3,238.5L354.6,237.0L353.7,234.6L355.2,233.4L353.1,231.3L353.5,229.7L352.2,229.3L354.1,226.2L358.3,224.0Z"}, {"n": "台湾省", "d": "M719.2,597.2L722.1,600.9L723.0,606.7L725.3,607.5L727.2,595.6L734.0,584.4L737.2,566.8L740.8,558.8L740.2,553.2L742.7,550.1L741.3,547.6L738.7,547.2L736.3,544.5L727.9,549.4L714.0,574.1L714.1,580.7L712.8,585.6L714.5,586.9L716.6,595.1L719.2,597.2ZM707.2,576.8L707.7,575.9L706.0,576.2L706.2,577.7L707.2,576.8ZM705.1,575.5L704.6,576.7L705.1,575.5ZM735.2,603.8L736.4,605.4L736.1,603.8L735.2,603.8Z"}, {"n": "香港特别行政区", "d": "M623.0,596.1L621.3,597.7L622.9,599.0L621.0,599.7L620.2,601.8L622.5,601.6L623.5,599.3L626.5,601.7L626.7,598.2L627.9,599.1L628.6,597.4L627.4,596.5L625.8,597.5L627.6,596.1L626.4,595.3L623.0,596.1Z"}, {"n": "澳门特别行政区", "d": "M615.8,603.4L615.9,601.5L615.8,603.4Z"}];
 var CHINA_INSET=[{"n": "海南省", "d": "M821.4,561.0L818.0,561.2L816.8,562.2L815.2,561.9L810.2,566.1L810.2,572.6L817.4,575.2L818.7,574.8L819.0,573.7L821.2,573.4L822.5,571.7L824.5,571.4L825.8,566.6L828.8,564.2L828.6,563.0L828.0,561.1L825.9,560.0L821.4,561.0ZM845.7,650.3L846.7,649.1L845.7,650.3ZM850.6,654.2L851.8,654.7L854.2,654.0L855.5,651.7L854.6,651.6L850.6,654.2ZM816.5,656.2L818.4,654.9L820.2,654.8L817.9,654.6L816.5,656.2ZM870.5,633.3L870.4,633.9L871.7,633.7L870.5,633.3Z"}, {"n": "南海诸岛", "d": "M916.9,535.3L919.0,526.9L916.9,535.3ZM906.6,555.2L912.2,548.5L906.6,555.2ZM893.5,576.2L897.7,568.5L893.5,576.2ZM890.4,598.4L890.3,590.8L890.4,598.4ZM887.4,627.3L886.2,629.5L887.6,627.4L889.7,621.3L887.4,627.3ZM863.3,657.6L868.7,651.3L863.3,657.6ZM838.4,684.7L834.3,685.7L840.0,684.4L842.6,683.2L838.4,684.7ZM807.2,665.6L807.6,666.2L807.0,658.1L807.2,665.6ZM821.6,626.0L821.1,627.0L822.6,624.2L823.1,619.4L822.8,622.8L821.6,626.0ZM819.3,597.0L819.5,597.7L818.2,593.7L815.2,589.7L818.1,593.8L819.3,597.0Z"}];
 
 /* ---- flow map (standard China boundary, DataV GeoJSON) ---- */
 var lastMulti=null, mapMode='multi', mapSel='sz';
 var REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-var ORIGIN={name:'儋州基地',lon:109.58,lat:19.52};
-var CITYLL={sz:[114.06,22.55],cs:[112.94,28.23],hz:[114.42,23.11]};
-var LBL={sz:{ax:'end',nx:-13,ny:22,tx:-13,ty:39},hz:{ax:'start',nx:13,ny:-9,tx:13,ty:7},cs:{ax:'start',nx:14,ny:2,tx:14,ty:19}};
+var ORIGIN={name:'儋州基地',short:'儋州',lon:109.58,lat:19.52,ax:'end',dx:-13};
+var CITYLL={sz:[114.06,22.55],cs:[112.94,28.23],hz:[114.42,23.11],gz:[113.26,23.13],sh:[121.47,31.23],wh:[114.30,30.59],bj:[116.41,39.90]};
+var LBL={sz:{ax:'end',nx:-13,ny:22,tx:-13,ty:39},hz:{ax:'start',nx:13,ny:-9,tx:13,ty:7},cs:{ax:'start',nx:14,ny:2,tx:14,ty:19},gz:{ax:'end',nx:-13,ny:-6,tx:-13,ty:11},sh:{ax:'start',nx:13,ny:2,tx:13,ty:19},wh:{ax:'start',nx:13,ny:-6,tx:13,ty:11},bj:{ax:'start',nx:13,ny:2,tx:13,ty:19}};
+var CITYCOLORS={sz:'#1677ff',cs:'#0e9f6e',hz:'#d97706',gz:'#9333ea',sh:'#0e7490',wh:'#be185d',bj:'#64748b'};
 function projLL(lon,lat){return [(lon-72.5)*15,(54.9-lat)*18.4];}
 var NS='http://www.w3.org/2000/svg';
 function svgEl(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
@@ -536,9 +729,9 @@ function buildBaseMap(){
   if(mapBuilt)return; mapBuilt=true;
   var svg=document.getElementById('chinaMap');
   var defs=svgEl('defs',{},svg);
-  markets.forEach(function(m){
-    var mk=svgEl('marker',{id:'arr-'+m.id,viewBox:'0 0 10 10',refX:7.5,refY:5,markerWidth:3.2,markerHeight:3.2,orient:'auto-start-reverse'},defs);
-    svgEl('path',{d:'M0,0L10,5L0,10z',fill:m.color},mk);
+  Object.keys(CITYCOLORS).forEach(function(id){
+    var mk=svgEl('marker',{id:'arr-'+id,viewBox:'0 0 10 10',refX:7.5,refY:5,markerWidth:3.2,markerHeight:3.2,orient:'auto-start-reverse'},defs);
+    svgEl('path',{d:'M0,0L10,5L0,10z',fill:CITYCOLORS[id]},mk);
   });
   var gP=svgEl('g',{},svg);
   CHINA_MAIN.forEach(function(p){svgEl('path',{d:p.d,'class':'prov'},gP);});
@@ -552,10 +745,11 @@ function buildBaseMap(){
   gFlow=svgEl('g',{},svg); gDots=svgEl('g',{},svg); gNode=svgEl('g',{},svg);
 }
 function computeSingle(res){
-  var sz=markets[0],total=res.total,gap=gapOf(sz);
+  var c=cat(),m0=markets[0],total=res.total,gap=gapOf(m0);
   var fit=Math.min(total,gap),excess=Math.max(0,total-fit);
-  var fitRev=total?fit*(res.g1/total)*netOf(sz,1)+fit*(res.g2/total)*netOf(sz,2):0;
-  var exRev=excess*((res.g1/Math.max(total,1))*sz.price1*0.55*0.88+(res.g2/Math.max(total,1))*sz.price2*0.55*0.88-sz.freight*0.5);
+  var fitRev=total?fit*(res.g1/total)*netOf(m0,1)+fit*(res.g2/total)*netOf(m0,2):0;
+  var f=(1-c.excessDiscount)*(1-c.excessLoss/100);
+  var exRev=excess*((res.g1/Math.max(total,1))*m0.price1*f+(res.g2/Math.max(total,1))*m0.price2*f-m0.freight*0.5);
   var rev=Math.round(fitRev+Math.max(0,exRev));
   var rows=markets.map(function(m,i){
     if(i===0)return {m:m,alloc:total,a1:res.g1,a2:res.g2,rev:rev,gap:gap};
@@ -581,9 +775,10 @@ function renderMap(){
   buildBaseMap();
   var stale=document.getElementById('mapStale'); if(stale)stale.style.display='none';
   var data=currentMapData(); if(!data)return;
+  var c=cat();
   document.getElementById('segMulti').classList.toggle('on',mapMode==='multi');
   document.getElementById('segSingle').classList.toggle('on',mapMode==='single');
-  document.getElementById('mapModeNote').textContent=mapMode==='multi'?'当前显示：多市场分配（与调度方案表一致）':'当前显示：只发深圳（全量压一个市场，对比用）';
+  document.getElementById('mapModeNote').textContent=mapMode==='multi'?'当前显示：多市场分配（与调度方案表一致）':'当前显示：只发'+markets[0].city+'（全量压一个市场，对比用）';
   while(gFlow.firstChild)gFlow.removeChild(gFlow.firstChild);
   while(gDots.firstChild)gDots.removeChild(gDots.firstChild);
   while(gNode.firstChild)gNode.removeChild(gNode.firstChild);
@@ -601,8 +796,8 @@ function renderMap(){
       var n=Math.max(1,Math.min(4,Math.round(r.alloc/5)));
       var dur=Math.max(1.8,5.5-r.alloc*0.14);
       for(var i=0;i<n;i++){
-        var c=svgEl('circle',{r:(2.6+w*0.32).toFixed(1),fill:'#fff',stroke:r.m.color,'stroke-width':1.6,opacity:dim?0.15:1},gDots);
-        var am=svgEl('animateMotion',{dur:dur.toFixed(2)+'s',begin:(-(dur*i/n)).toFixed(2)+'s',repeatCount:'indefinite',path:fp.full},c);
+        var cc=svgEl('circle',{r:(2.6+w*0.32).toFixed(1),fill:'#fff',stroke:r.m.color,'stroke-width':1.6,opacity:dim?0.15:1},gDots);
+        var am=svgEl('animateMotion',{dur:dur.toFixed(2)+'s',begin:(-(dur*i/n)).toFixed(2)+'s',repeatCount:'indefinite',path:fp.full},cc);
       }
     }
   });
@@ -612,8 +807,8 @@ function renderMap(){
     svgEl('animate',{attributeName:'r',from:'8',to:'20',dur:'2.2s',repeatCount:'indefinite'},pulse);
     svgEl('animate',{attributeName:'opacity',from:'0.55',to:'0',dur:'2.2s',repeatCount:'indefinite'},pulse);}
   svgEl('circle',{cx:o[0],cy:o[1],r:7.5,fill:'#0b4fc2',stroke:'#fff','stroke-width':2.2},og);
-  var ot=svgEl('text',{x:o[0]-13,y:o[1]+2,'class':'city-name','text-anchor':'end'},og);ot.textContent='儋州基地';
-  var ot2=svgEl('text',{x:o[0]-13,y:o[1]+19,'class':'city-tons','text-anchor':'end'},og);ot2.textContent='发货 · 共 '+data.total+' 吨';
+  var ot=svgEl('text',{x:o[0]+ORIGIN.dx,y:o[1]+2,'class':'city-name','text-anchor':ORIGIN.ax},og);ot.textContent=ORIGIN.name;
+  var ot2=svgEl('text',{x:o[0]+ORIGIN.dx,y:o[1]+19,'class':'city-tons','text-anchor':ORIGIN.ax},og);ot2.textContent='发货 · 共 '+data.total+' 吨';
   og.addEventListener('click',function(){selectMapMarket('origin');});
   /* market nodes */
   data.rows.forEach(function(r){
@@ -631,52 +826,50 @@ function renderMap(){
   data.rows.forEach(function(r){
     var b=document.createElement('button');b.type='button';
     b.className='chip'+(mapSel===r.m.id?' on':'')+(r.alloc>0?'':' zero');
-    b.innerHTML='<i style="background:'+(r.alloc>0?r.m.color:'#b9c6da')+'"></i>儋州 → '+r.m.city+' · '+(r.alloc>0?r.alloc+' 吨 · '+r.m.hours+' 小时':'0 吨');
+    b.innerHTML='<i style="background:'+(r.alloc>0?r.m.color:'#b9c6da')+'"></i>'+ORIGIN.short+' → '+r.m.city+' · '+(r.alloc>0?r.alloc+' 吨 · '+r.m.hours+' 小时':'0 吨');
     b.addEventListener('click',function(){selectMapMarket(r.m.id);});
     chips.appendChild(b);
   });
   var uc=document.createElement('button');uc.type='button';
   uc.className='chip static'+(mapSel==='origin'?' on':'');
-  uc.innerHTML='<i style="background:#c3cede"></i>未分配（暂存/加工）· '+data.unalloc+' 吨';
+  uc.innerHTML='<i style="background:#c3cede"></i>未分配（'+c.unallocName+'）· '+data.unalloc+' 吨';
   uc.addEventListener('click',function(){selectMapMarket('origin');});
   chips.appendChild(uc);
-  document.getElementById('unallocText').textContent=mapMode==='single'?'0 吨（全量发深圳）':(data.unalloc+' 吨（一级 '+data.unalloc1+' 吨、二级 '+data.unalloc2+' 吨），留在儋州暂存并联系加工渠道，不画流向线');
+  document.getElementById('unallocText').textContent=mapMode==='single'?'0 吨（全量发'+markets[0].city+'）':(data.unalloc+' 吨（'+c.g1Short+' '+data.unalloc1+' 吨、'+c.g2Short+' '+data.unalloc2+' 吨），'+c.unallocNote);
   renderMapDetail(data);
 }
 function selectMapMarket(id){mapSel=id;renderMap();}
 function kv(label,val){return '<label>'+label+'</label><b>'+val+'</b>';}
 function renderMapDetail(data){
   var box=document.getElementById('mapDetail');
+  var c=cat();
   if(mapSel==='origin'){
-    box.innerHTML='<h3>海南儋州基地 · 发货端</h3><p class="sub">批次 HN-MD-1208 · 已预冷待发（演示数据）</p><div class="kv">'
-      +kv('批次总量',data.total+' 吨')+kv('已分配',Math.round((data.total-data.unalloc)*10)/10+' 吨')+kv('未分配（暂存/加工）',data.unalloc+' 吨')
+    box.innerHTML='<h3>'+c.baseName+' · 发货端</h3><p class="sub">批次 '+c.batchCode+' · '+c.statusShort+'（演示数据）</p><div class="kv">'
+      +kv('批次总量',data.total+' 吨')+kv('已分配',Math.round((data.total-data.unalloc)*10)/10+' 吨')+kv('未分配（'+c.unallocName+'）',data.unalloc+' 吨')
       +kv('当前方案预计净收入',fmt(data.revenue))+'</div>'
-      +'<div class="note">未分配量不发往任何市场，因此地图上不画流向线；下一批应按回流数据下调采收量。</div>';
+      +'<div class="note">'+c.originNote+'</div>';
     return;
   }
   var row=null; data.rows.forEach(function(r){if(r.m.id===mapSel)row=r;});
   if(!row)row=data.rows[0];
   var m=row.m;
   var note='';
-  if(mapMode==='single'&&m.id==='sz'&&data.excess>0)note='<div class="note">只发深圳：缺口只有 '+row.gap+' 吨，超出 '+data.excess+' 吨按降价约 45% 清仓、损耗率 12% 估算，已计入左侧预计净收益。</div>';
-  else if(row.alloc<=0)note='<div class="note">'+(mapMode==='single'?'只发深圳方案下，本市场不发货，流向线不显示。':'本方案未给该市场分配（缺口或净收益排序原因），流向线不显示。')+'</div>';
-  else note='<div class="note">分配逻辑：先保缺口，再按单位净收益（一级 ¥'+netOf(m,1)+'/吨）排序；分配量不超过缺口，避免压货。</div>';
+  if(mapMode==='single'&&m.id===markets[0].id&&data.excess>0)note='<div class="note">只发'+m.city+'：缺口只有 '+row.gap+' 吨，超出 '+data.excess+' 吨按降价约 '+Math.round(c.excessDiscount*100)+'% 清仓、损耗率 '+c.excessLoss+'% 估算，已计入左侧预计净收益。</div>';
+  else if(row.alloc<=0)note='<div class="note">'+(mapMode==='single'?'只发'+markets[0].city+'方案下，本市场不发货，流向线不显示。':'本方案未给该市场分配（缺口或净收益排序原因），流向线不显示。')+'</div>';
+  else note='<div class="note">分配逻辑：先保缺口，再按单位净收益（'+c.g1Short+' ¥'+netOf(m,1)+'/吨）排序；分配量不超过缺口，避免压货。</div>';
   box.innerHTML='<h3>'+m.city+'市场 · 收货端</h3><p class="sub">'+m.note+'（演示数据）</p><div class="kv">'
-    +kv('分配量',row.alloc+' 吨')+kv('其中一级 / 二级',(Math.round(row.a1*10)/10)+' / '+(Math.round(row.a2*10)/10)+' 吨')
-    +kv('一级品价格','¥'+m.price1+'/吨')+kv('二级品价格','¥'+m.price2+'/吨')
+    +kv('分配量',row.alloc+' 吨')+kv('其中'+c.g1Short+' / '+c.g2Short,(Math.round(row.a1*10)/10)+' / '+(Math.round(row.a2*10)/10)+' 吨')
+    +kv(c.g1Name+'价格','¥'+m.price1+'/吨')+kv(c.g2Name+'价格','¥'+m.price2+'/吨')
     +kv('需求缺口',row.gap+' 吨')+kv('运输时长',m.hours+' 小时')
     +kv('损耗率',m.loss+'%')+kv('运费','¥'+m.freight+'/吨')
-    +kv('单位净收益（一级）','¥'+netOf(m,1)+'/吨')+kv('预计净收益',fmt(row.rev))
+    +kv('单位净收益（'+c.g1Short+'）','¥'+netOf(m,1)+'/吨')+kv('预计净收益',fmt(row.rev))
     +'</div>'+note;
 }
 document.getElementById('segMulti').addEventListener('click',function(){mapMode='multi';renderMap();});
 document.getElementById('segSingle').addEventListener('click',function(){mapMode='single';renderMap();});
 
-document.getElementById('btnRun').addEventListener('click',function(){run(true);});
-document.getElementById('btnReset').addEventListener('click',function(){
-  markets=JSON.parse(JSON.stringify(DEFAULTS));g1n.value=30;g2n.value=18;syncBatch();renderMarkets();run(false);
-});
-renderMarkets();syncBatch();run(false);window.scrollTo(0,0);
+applyCategory(0);window.scrollTo(0,0);
+
 </script>
 </body>
 </html>
